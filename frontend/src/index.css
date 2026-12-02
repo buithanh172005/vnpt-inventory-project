@@ -1,125 +1,632 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  font-family: 'Inter', Arial, sans-serif;
+  color: #26364b;
+  background: #f5f8fc;
+
+  --vnpt-blue: #1677ff;
+  --vnpt-navy: #102a43;
+  --vnpt-text: #26364b;
+  --vnpt-muted: #8492a6;
+  --vnpt-border: #e8edf4;
+  --vnpt-background: #f5f8fc;
+}
 
 * {
   box-sizing: border-box;
+}
+
+html, body, #root {
   margin: 0;
-  padding: 0;
-  font-family: 'Inter', sans-serif;
+  min-width: 320px;
+  min-height: 100%;
 }
 
 body {
-  background: #f0f4f8;
-  background-image: radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), radial-gradient(at 50% 0%, hsla(225,39%,30%,1) 0, transparent 50%), radial-gradient(at 100% 0%, hsla(339,49%,30%,1) 0, transparent 50%);
-  background-size: 100% 300px;
-  background-repeat: no-repeat;
-  background-color: #f8fafc;
-  color: #1e293b;
+  font-family: 'Inter', Arial, sans-serif;
+  background: var(--vnpt-background);
+  color: var(--vnpt-text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button, input, textarea, select {
+  font-family: inherit;
+}
+
+.vnpt-app-layout {
   min-height: 100vh;
+  background: var(--vnpt-background);
 }
 
-/* Hiệu ứng thanh cuộn mượt */
-::-webkit-scrollbar { width: 8px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+/* SIDEBAR */
 
-/* Sidebar kính mờ */
-.ant-layout-sider {
-  background: rgba(15, 23, 42, 0.95) !important;
-  backdrop-filter: blur(10px);
-  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.15);
-  border-right: none !important;
-  z-index: 10;
+.vnpt-sidebar {
+  background: var(--vnpt-navy) !important;
+  box-shadow: 2px 0 12px rgba(15, 42, 67, 0.06);
+  z-index: 30;
 }
 
-.ant-menu-dark { background: transparent !important; }
-
-.ant-menu-item-selected {
-  background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 100%) !important;
-  border-radius: 10px !important;
-  font-weight: 600 !important;
-  box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
-  animation: pulse-glow 2s infinite alternate;
+.vnpt-sidebar .ant-layout-sider-children {
+  display: flex;
+  flex-direction: column;
 }
 
-/* Header kính mờ */
-.ant-layout-header {
-  background: rgba(255, 255, 255, 0.7) !important;
-  backdrop-filter: blur(16px) saturate(180%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.3);
-  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.05);
+.vnpt-brand {
+  min-height: 88px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px 12px;
+}
+
+.vnpt-brand-icon {
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1677ff;
+  color: #fff;
+  font-size: 22px;
+}
+
+.vnpt-brand-text {
+  min-width: 0;
+}
+
+.vnpt-brand-name {
+  color: #fff;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  line-height: 1.3;
+}
+
+.vnpt-brand-subtitle {
+  color: #9ec5ff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.vnpt-sidebar-divider {
+  height: 1px;
+  margin: 0 18px 20px;
+  background: rgba(255,255,255,0.12);
+}
+
+.vnpt-menu-caption {
+  color: #8fa7bd;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  padding: 0 22px 10px;
+}
+
+.vnpt-main-menu {
+  background: transparent !important;
+  border-inline-end: none !important;
+  flex: 1;
+}
+
+.vnpt-main-menu .ant-menu-item-group-title {
+  color: #8fa7bd !important;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  padding: 18px 22px 8px;
+}
+
+.vnpt-main-menu .ant-menu-item {
+  height: 45px;
+  line-height: 45px;
+  margin: 4px 10px;
+  width: calc(100% - 20px);
+  color: #d1dce7;
+  font-size: 13px;
+  font-weight: 500;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.vnpt-main-menu .ant-menu-item .anticon {
+  font-size: 17px;
+}
+
+.vnpt-main-menu .ant-menu-item:hover {
+  color: #fff !important;
+  background: rgba(255,255,255,0.08) !important;
+}
+
+.vnpt-main-menu .ant-menu-item-selected {
+  background: #1677ff !important;
+  color: #fff !important;
+  font-weight: 600;
+  box-shadow: none !important;
+  animation: none !important;
+}
+
+.vnpt-sidebar-footer {
+  margin: 15px 12px;
+  padding: 14px 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px;
+  background: rgba(255,255,255,0.045);
+}
+
+.vnpt-sidebar-footer-icon {
+  color: #60a5fa;
+  font-size: 21px;
+}
+
+.vnpt-footer-title {
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.vnpt-footer-subtitle {
+  color: #9fb1c4;
+  font-size: 10px;
+  margin-top: 4px;
+}
+
+/* MAIN */
+
+.vnpt-main-layout {
+  min-width: 0;
+  background: var(--vnpt-background) !important;
+}
+
+/* HEADER */
+
+.vnpt-header {
+  height: 68px;
+  padding: 0 25px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff !important;
+  border-bottom: 1px solid var(--vnpt-border);
+  box-shadow: 0 2px 8px rgba(15,42,67,0.025);
   position: sticky;
   top: 0;
   z-index: 20;
+  line-height: normal;
 }
 
-/* Thẻ thống kê có hiệu ứng nổi và chuyển động */
+.vnpt-header-left,
+.vnpt-header-right {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+}
+
+.vnpt-collapse-button {
+  color: #64748b;
+  font-size: 19px;
+  width: 38px;
+  height: 38px;
+}
+
+.vnpt-collapse-button:hover {
+  background: #f0f6ff !important;
+  color: var(--vnpt-blue) !important;
+}
+
+.vnpt-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.vnpt-breadcrumb strong {
+  color: #26364b;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.vnpt-breadcrumb-separator {
+  color: #cbd5e1;
+}
+
+.vnpt-system-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #64748b;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.vnpt-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #16a36a;
+}
+
+.vnpt-header-divider {
+  height: 30px;
+  width: 1px;
+  background: var(--vnpt-border);
+}
+
+.vnpt-user-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.vnpt-user-avatar {
+  background: #eaf3ff !important;
+  color: #1677ff !important;
+}
+
+.vnpt-user-name {
+  color: #26364b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.vnpt-user-role {
+  color: #94a3b8;
+  font-size: 10px;
+  margin-top: 3px;
+}
+
+.vnpt-logout-button {
+  font-size: 16px;
+}
+
+/* CONTENT */
+
+.vnpt-content {
+  padding: 24px 26px 10px;
+  min-height: calc(100vh - 68px);
+}
+
+.vnpt-page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 21px;
+}
+
+.vnpt-page-title {
+  font-size: 23px;
+  font-weight: 700;
+  color: #172b4d;
+  letter-spacing: -0.4px;
+}
+
+.vnpt-page-description {
+  color: #8492a6;
+  font-size: 12px;
+  margin-top: 6px;
+}
+
+.vnpt-content-panel {
+  min-width: 0;
+  background: transparent;
+}
+
+.vnpt-page-footer {
+  text-align: center;
+  padding: 24px 10px 14px;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+/* ANT DESIGN */
+
 .ant-card {
-  border-radius: 16px !important;
-  border: 1px solid rgba(255, 255, 255, 0.5) !important;
-  background: rgba(255, 255, 255, 0.85) !important;
-  backdrop-filter: blur(10px);
-  box-shadow: 0 8px 32px rgba(31, 38, 135, 0.07) !important;
-  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-  animation: slideUp 0.6s ease-out forwards;
+  border-radius: 12px !important;
+  border: 1px solid #e8edf4 !important;
+  background: #fff !important;
+  box-shadow: 0 2px 10px rgba(15,42,67,0.035) !important;
+  transition: box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
 .ant-card:hover {
-  transform: translateY(-8px) scale(1.02);
-  box-shadow: 0 15px 45px rgba(31, 38, 135, 0.15) !important;
+  border-color: #dce6f2 !important;
+  box-shadow: 0 4px 14px rgba(15,42,67,0.055) !important;
 }
 
-.ant-statistic-content {
-  font-weight: 800 !important;
-  background: linear-gradient(45deg, #1e293b, #3b82f6);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: countUp 1s ease-out;
+.ant-card-head {
+  border-bottom: 1px solid #edf1f6 !important;
 }
 
-/* Nút bấm Gradient phát sáng */
+.ant-card-head-title {
+  color: #26364b;
+  font-weight: 700;
+}
+
+.ant-btn {
+  border-radius: 7px;
+  font-weight: 500;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
 .ant-btn-primary {
-  background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%) !important;
-  border: none !important;
-  border-radius: 8px !important;
-  box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3) !important;
-  transition: all 0.3s ease !important;
+  background: #1677ff !important;
+  border-color: #1677ff !important;
+  box-shadow: none !important;
 }
 
 .ant-btn-primary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(139, 92, 246, 0.6) !important;
+  background: #4096ff !important;
+  border-color: #4096ff !important;
+  transform: none !important;
 }
 
-/* Hiệu ứng cho bảng dữ liệu */
 .ant-table-wrapper {
-  border-radius: 16px !important;
+  border-radius: 9px;
   overflow: hidden;
-  box-shadow: 0 8px 32px rgba(31, 38, 135, 0.05);
 }
 
-.ant-table-tbody > tr {
-  transition: all 0.3s ease;
+.ant-table-thead > tr > th {
+  background: #f5f8fc !important;
+  color: #475569 !important;
+  font-size: 12px;
+  font-weight: 700 !important;
+}
+
+.ant-table-tbody > tr > td {
+  transition: background-color 0.15s ease;
 }
 
 .ant-table-tbody > tr:hover > td {
-  background-color: #f1f5f9 !important;
-  transform: scale(1.01);
+  background: #f0f6ff !important;
+  transform: none !important;
 }
 
-/* Animations */
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-select-selector,
+.ant-picker {
+  border-radius: 7px !important;
 }
 
-@keyframes pulse-glow {
-  from { box-shadow: 0 0 5px rgba(59, 130, 246, 0.4); }
-  to { box-shadow: 0 0 20px rgba(59, 130, 246, 0.8); }
+.ant-modal-content {
+  border-radius: 12px !important;
 }
 
-@keyframes countUp {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+.ant-statistic-content {
+  font-weight: 700 !important;
+  color: #172b4d;
+  background: none !important;
+  -webkit-text-fill-color: initial !important;
+  animation: none !important;
+}
+
+/* SCROLLBAR */
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+  .vnpt-header {
+    padding: 0 12px;
+  }
+
+  .vnpt-header-left,
+  .vnpt-header-right {
+    gap: 8px;
+  }
+
+  .vnpt-system-status,
+  .vnpt-header-divider,
+  .vnpt-user-text {
+    display: none;
+  }
+
+  .vnpt-content {
+    padding: 16px 12px 8px;
+  }
+
+  .vnpt-page-title {
+    font-size: 19px;
+  }
+
+  .vnpt-breadcrumb {
+    font-size: 10px;
+    gap: 5px;
+  }
+}
+
+/* REDUCED MOTION */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+/* LOGIN ENTERPRISE VNPT */
+
+.vnpt-login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 16px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #102a43 0%, #164b82 55%, #1677ff 100%);
+}
+
+.vnpt-login-decoration {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.vnpt-login-circle {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.09);
+}
+
+.circle-one {
+  width: 560px;
+  height: 560px;
+  top: -230px;
+  right: -120px;
+}
+
+.circle-two {
+  width: 380px;
+  height: 380px;
+  bottom: -180px;
+  left: -100px;
+}
+
+.vnpt-login-wrapper {
+  width: 100%;
+  max-width: 430px;
+  position: relative;
+  z-index: 1;
+}
+
+.vnpt-login-brand {
+  text-align: center;
+  color: #fff;
+  margin-bottom: 28px;
+}
+
+.vnpt-login-logo {
+  width: 66px;
+  height: 66px;
+  margin: 0 auto 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 17px;
+  background: #fff;
+  color: #1677ff;
+  font-size: 31px;
+}
+
+.vnpt-login-brand h1 {
+  color: #fff;
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  margin: 0;
+}
+
+.vnpt-login-brand p {
+  color: #c5ddff;
+  font-size: 10px;
+  letter-spacing: 1.3px;
+  margin-top: 8px;
+}
+
+.vnpt-login-card {
+  border-radius: 15px !important;
+  box-shadow: 0 15px 50px rgba(0,0,0,0.18) !important;
+}
+
+.vnpt-login-card .ant-card-body {
+  padding: 34px !important;
+}
+
+.vnpt-login-heading {
+  margin-bottom: 27px;
+}
+
+.vnpt-login-heading h2 {
+  font-size: 22px;
+  font-weight: 700;
+  color: #172b4d;
+  margin: 0;
+}
+
+.vnpt-login-heading p {
+  font-size: 12px;
+  color: #8492a6;
+  margin-top: 7px;
+}
+
+.vnpt-login-card .ant-form-item-label > label {
+  font-weight: 600;
+  color: #475569;
+}
+
+.vnpt-login-card .ant-input-affix-wrapper,
+.vnpt-login-card .ant-input {
+  border-radius: 8px !important;
+}
+
+.vnpt-login-submit {
+  height: 46px !important;
+  border-radius: 8px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.5px;
+}
+
+.vnpt-login-security {
+  border-top: 1px solid #edf1f6;
+  padding-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #8492a6;
+  font-size: 11px;
+}
+
+.vnpt-login-security .anticon {
+  color: #16a36a;
+  font-size: 15px;
+}
+
+.vnpt-login-footer {
+  text-align: center;
+  color: #c5ddff;
+  font-size: 11px;
+  line-height: 1.8;
+  margin-top: 24px;
+}
+
+@media (max-width: 480px) {
+  .vnpt-login-card .ant-card-body {
+    padding: 24px !important;
+  }
+
+  .vnpt-login-brand h1 {
+    font-size: 23px;
+  }
 }

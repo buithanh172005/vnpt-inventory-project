@@ -1,0 +1,254 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  font-family: 'Inter', Arial, sans-serif;
+  color: #172b4d;
+  background: #f5f8fc;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  --vnpt-primary: #1677ff;
+  --vnpt-navy: #102a43;
+  --vnpt-background: #f5f8fc;
+  --vnpt-border: #e8edf4;
+  --vnpt-text: #26364b;
+  --vnpt-muted: #8492a6;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--vnpt-background);
+  color: var(--vnpt-text);
+  font-family: 'Inter', Arial, sans-serif;
+}
+
+button, input, textarea, select {
+  font-family: inherit;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* THANH CUỘN */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* SIDEBAR VNPT */
+.ant-layout-sider {
+  background: #102a43 !important;
+  box-shadow: 2px 0 12px rgba(15, 42, 67, 0.08);
+  border-right: none !important;
+}
+
+.ant-layout-sider .ant-layout-sider-children {
+  display: flex;
+  flex-direction: column;
+}
+
+.ant-menu-dark,
+.ant-menu-dark > .ant-menu {
+  background: transparent !important;
+}
+
+.ant-menu-dark .ant-menu-item {
+  margin: 5px 10px;
+  width: calc(100% - 20px);
+  border-radius: 8px;
+  color: #cbd5e1;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.ant-menu-dark .ant-menu-item:hover {
+  background: rgba(255, 255, 255, 0.09) !important;
+  color: white !important;
+}
+
+.ant-menu-dark .ant-menu-item-selected {
+  background: #1677ff !important;
+  color: white !important;
+  font-weight: 600;
+  box-shadow: none;
+  animation: none !important;
+}
+
+/* HEADER */
+.ant-layout-header {
+  background: #ffffff !important;
+  border-bottom: 1px solid var(--vnpt-border);
+  box-shadow: 0 2px 8px rgba(15, 42, 67, 0.035);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+/* CARD */
+.ant-card {
+  border-radius: 12px !important;
+  border: 1px solid var(--vnpt-border) !important;
+  background: #ffffff !important;
+  box-shadow: 0 2px 10px rgba(15, 42, 67, 0.035) !important;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.ant-card:hover {
+  box-shadow: 0 5px 16px rgba(15, 42, 67, 0.07) !important;
+  border-color: #dce6f2 !important;
+}
+
+.ant-card-head {
+  border-bottom: 1px solid #edf1f6 !important;
+  min-height: 55px;
+}
+
+.ant-card-head-title {
+  font-weight: 700;
+  color: var(--vnpt-text);
+}
+
+/* THỐNG KÊ */
+.ant-statistic-title {
+  color: #64748b !important;
+  font-weight: 600;
+}
+
+.ant-statistic-content {
+  color: #172b4d;
+  font-weight: 700 !important;
+  background: none !important;
+  -webkit-text-fill-color: initial !important;
+  animation: none !important;
+}
+
+/* BUTTON */
+.ant-btn {
+  border-radius: 7px;
+  font-weight: 500;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.ant-btn-primary {
+  background: #1677ff !important;
+  border-color: #1677ff !important;
+  box-shadow: none !important;
+}
+
+.ant-btn-primary:hover {
+  background: #4096ff !important;
+  border-color: #4096ff !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* TABLE */
+.ant-table-wrapper {
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: none !important;
+}
+
+.ant-table-thead > tr > th {
+  background: #f5f8fc !important;
+  color: #475569 !important;
+  font-size: 12px;
+  font-weight: 700 !important;
+}
+
+.ant-table-tbody > tr > td {
+  transition: background-color 0.15s ease;
+}
+
+.ant-table-tbody > tr:hover > td {
+  background: #f0f6ff !important;
+  transform: none !important;
+}
+
+/* INPUT */
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-select-selector,
+.ant-picker {
+  border-radius: 7px !important;
+}
+
+/* TAG */
+.ant-tag {
+  border-radius: 6px;
+}
+
+/* MODAL */
+.ant-modal-content {
+  border-radius: 12px !important;
+  box-shadow: 0 12px 40px rgba(15, 42, 67, 0.13) !important;
+}
+
+/* HIỆU ỨNG NHẸ */
+@keyframes vnptFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.vnpt-page-enter {
+  animation: vnptFadeIn 0.2s ease-out both;
+}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  .ant-layout-content {
+    margin: 10px !important;
+  }
+
+  .ant-card-body {
+    padding: 16px !important;
+  }
+
+  .ant-layout-header {
+    padding-inline: 12px !important;
+  }
+}
+
+/* TIẾT KIỆM TÀI NGUYÊN KHI NGƯỜI DÙNG TẮT CHUYỂN ĐỘNG */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
