@@ -53,32 +53,29 @@ const Dashboard = () => {
     },
   ];
 
-  // Hiệu ứng đếm số cho Statistic
-  const formatter = (value) => <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{value}</motion.span>;
-
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }}>
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, ease: "easeOut" }}>
       <h2 style={{ marginBottom: '24px', fontWeight: 'bold', fontSize: '24px' }}>Thống kê tổng quan</h2>
       
       <Row gutter={24}>
         <Col span={8}>
-          <motion.div whileHover={{ scale: 1.03, y: -5 }} transition={{ type: 'spring', stiffness: 300 }}>
+          <motion.div whileHover={{ y: -5, scale: 1.02, transition: { duration: 0.2 } }}>
             <Card style={{ background: 'linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%)' }}>
-              <Statistic title={<span style={{ color: '#0369a1', fontWeight: 600 }}>Tổng thiết bị</span>} value={stats.total} formatter={formatter} valueStyle={{ color: '#0284c7', fontWeight: 'bold' }} prefix={<DatabaseOutlined />} />
+              <Statistic title={<span style={{ color: '#0369a1', fontWeight: 600 }}>Tổng thiết bị</span>} value={stats.total} valueStyle={{ color: '#0284c7', fontWeight: 'bold' }} prefix={<DatabaseOutlined />} />
             </Card>
           </motion.div>
         </Col>
         <Col span={8}>
-          <motion.div whileHover={{ scale: 1.03, y: -5 }} transition={{ type: 'spring', stiffness: 300 }}>
+          <motion.div whileHover={{ y: -5, scale: 1.02, transition: { duration: 0.2 } }}>
             <Card style={{ background: 'linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%)' }}>
-              <Statistic title={<span style={{ color: '#15803d', fontWeight: 600 }}>Trong kho</span>} value={stats.inStock} formatter={formatter} valueStyle={{ color: '#16a34a', fontWeight: 'bold' }} prefix={<InboxOutlined />} />
+              <Statistic title={<span style={{ color: '#15803d', fontWeight: 600 }}>Trong kho</span>} value={stats.inStock} valueStyle={{ color: '#16a34a', fontWeight: 'bold' }} prefix={<InboxOutlined />} />
             </Card>
           </motion.div>
         </Col>
         <Col span={8}>
-          <motion.div whileHover={{ scale: 1.03, y: -5 }} transition={{ type: 'spring', stiffness: 300 }}>
+          <motion.div whileHover={{ y: -5, scale: 1.02, transition: { duration: 0.2 } }}>
             <Card style={{ background: 'linear-gradient(135deg, #fee2e2 0%, #fecaca 100%)' }}>
-              <Statistic title={<span style={{ color: '#b91c1c', fontWeight: 600 }}>Đã cấp phát</span>} value={stats.issued} formatter={formatter} valueStyle={{ color: '#dc2626', fontWeight: 'bold' }} prefix={<SendOutlined />} />
+              <Statistic title={<span style={{ color: '#b91c1c', fontWeight: 600 }}>Đã cấp phát</span>} value={stats.issued} valueStyle={{ color: '#dc2626', fontWeight: 'bold' }} prefix={<SendOutlined />} />
             </Card>
           </motion.div>
         </Col>
@@ -86,7 +83,7 @@ const Dashboard = () => {
 
       <Row gutter={24} style={{ marginTop: '24px' }}>
         <Col span={10}>
-          <motion.div initial={{ x: -50, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.2, type: 'spring' }}>
+          <motion.div initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.2, duration: 0.5 }}>
             <Card title="Tỷ lệ thiết bị theo Hãng" bordered={false} style={{ height: 400 }}>
               <ResponsiveContainer width="100%" height={300}>
                 <PieChart>
@@ -97,9 +94,9 @@ const Dashboard = () => {
                     fill="#8884d8" 
                     dataKey="value" 
                     label
-                    animationBegin={500}
-                    animationDuration={1500}
-                    animationEasing="ease-out"
+                    animationBegin={200}
+                    animationDuration={2000}
+                    animationEasing="ease-in-out"
                   >
                     {chartData.map((entry, index) => (
                       <Cell key={'cell-' + index} fill={COLORS[index % COLORS.length]} />
@@ -113,7 +110,7 @@ const Dashboard = () => {
           </motion.div>
         </Col>
         <Col span={14}>
-          <motion.div initial={{ x: 50, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.2, type: 'spring' }}>
+          <motion.div initial={{ x: 30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.2, duration: 0.5 }}>
             <Card title={<span><WarningOutlined style={{ color: '#f59e0b', marginRight: 8 }} />Cảnh báo sắp hết hạn bảo hành (30 ngày tới)</span>} bordered={false} style={{ height: 400 }}>
               <Table columns={warningColumns} dataSource={warnings} rowKey="id" pagination={{ pageSize: 5 }} size="small" />
             </Card>
@@ -123,7 +120,7 @@ const Dashboard = () => {
 
       <Row gutter={24} style={{ marginTop: '24px' }}>
         <Col span={24}>
-          <motion.div initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.4, type: 'spring' }}>
+          <motion.div initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.4, duration: 0.5 }}>
             <Card title="Thống kê số lượng theo Loại thiết bị" bordered={false}>
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={barData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
@@ -136,8 +133,8 @@ const Dashboard = () => {
                     fill="#3b82f6" 
                     radius={[8, 8, 0, 0]} 
                     barSize={50} 
-                    animationBegin={800}
-                    animationDuration={1200}
+                    animationBegin={400}
+                    animationDuration={1500}
                     animationEasing="ease-out"
                   />
                 </BarChart>
