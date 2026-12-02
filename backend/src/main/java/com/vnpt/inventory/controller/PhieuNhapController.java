@@ -9,7 +9,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/phieu-nhap")
-@CrossOrigin(origins = "*")(origins = "*")
+@CrossOrigin(origins = "*")
 public class PhieuNhapController {
     @Autowired private PhieuNhapRepository phieuNhapRepo;
     @Autowired private ChiTietPhieuNhapRepository chiTietRepo;

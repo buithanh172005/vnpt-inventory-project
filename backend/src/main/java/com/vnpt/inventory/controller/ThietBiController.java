@@ -12,7 +12,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/thiet-bi")
-@CrossOrigin(origins = "*")(origins = "*")
+@CrossOrigin(origins = "*")
 public class ThietBiController {
     @Autowired private ThietBiRepository repository;
     @Autowired private LichSuGiaoDichRepository historyRepository;
@@ -23,7 +23,7 @@ public class ThietBiController {
         return repository.findByTenThietBiContainingIgnoreCaseOrMaThietBiContainingIgnoreCaseOrSerialNumberContainingIgnoreCase(keyword, keyword, keyword);
     }
 
-    // API Láº¥y danh sÃ¡ch cáº£nh bÃ¡o sáº¯p háº¿t báº£o hÃ nh
+    // API LÃ¡ÂºÂ¥y danh sÃƒÂ¡ch cÃ¡ÂºÂ£nh bÃƒÂ¡o sÃ¡ÂºÂ¯p hÃ¡ÂºÂ¿t bÃ¡ÂºÂ£o hÃƒÂ nh
     @GetMapping("/canh-bao-bao-hanh")
     public List<ThietBi> getWarrantyWarning() {
         LocalDate warningDate = LocalDate.now().plusDays(30);
@@ -36,7 +36,7 @@ public class ThietBiController {
             thietBi.setTrangThai("TRONG_KHO");
         }
         ThietBi saved = repository.save(thietBi);
-        saveHistory(saved.getId(), "NHAP_KHO", "Thá»§ kho", "Nháº­p thiáº¿t bá»‹ má»›i vÃ o kho");
+        saveHistory(saved.getId(), "NHAP_KHO", "ThÃ¡Â»Â§ kho", "NhÃ¡ÂºÂ­p thiÃ¡ÂºÂ¿t bÃ¡Â»â€¹ mÃ¡Â»â€ºi vÃƒÂ o kho");
         return saved;
     }
     
@@ -52,7 +52,7 @@ public class ThietBiController {
         ThietBi saved = repository.save(tb);
         
         String action = trangThai.equals("TRONG_KHO") ? "THU_HOI" : "XUAT_KHO";
-        String note = action.equals("XUAT_KHO") ? "Cáº¥p phÃ¡t cho: " + nguoiDangGiu + (mucDich != null && !mucDich.isEmpty() ? " | Má»¥c Ä‘Ã­ch: " + mucDich : "") : "Thu há»“i vá» kho";
+        String note = action.equals("XUAT_KHO") ? "CÃ¡ÂºÂ¥p phÃƒÂ¡t cho: " + nguoiDangGiu + (mucDich != null && !mucDich.isEmpty() ? " | MÃ¡Â»Â¥c Ã„â€˜ÃƒÂ­ch: " + mucDich : "") : "Thu hÃ¡Â»â€œi vÃ¡Â»Â kho";
         saveHistory(saved.getId(), action, nguoiDangGiu, note);
         return saved;
     }
@@ -66,7 +66,7 @@ public class ThietBiController {
         LichSuGiaoDich ls = new LichSuGiaoDich();
         ls.setThietBiId(thietBiId);
         ls.setLoaiGiaoDich(action);
-        ls.setNguoiThucHien(nguoiThucHien != null ? nguoiThucHien : "Há»‡ thá»‘ng");
+        ls.setNguoiThucHien(nguoiThucHien != null ? nguoiThucHien : "HÃ¡Â»â€¡ thÃ¡Â»â€˜ng");
         ls.setGhiChu(ghiChu);
         ls.setThoiGian(LocalDateTime.now());
         historyRepository.save(ls);

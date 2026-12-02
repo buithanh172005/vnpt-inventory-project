@@ -7,7 +7,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/nha-cung-cap")
-@CrossOrigin(origins = "*")(origins = "*")
+@CrossOrigin(origins = "*")
 public class NhaCungCapController {
     @Autowired private NhaCungCapRepository repository;
 
