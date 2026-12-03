@@ -1,4 +1,5 @@
 package com.vnpt.inventory.config;
+import jakarta.servlet.DispatcherType;
 import com.vnpt.inventory.security.JwtAuthFilter;
 import org.springframework.context.annotation.*; import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -13,7 +14,8 @@ public class SecurityConfig {
  @Bean SecurityFilterChain filterChain(HttpSecurity http,JwtAuthFilter jwt)throws Exception{
   http.csrf(csrf->csrf.disable()).cors(cors->{}).sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
    .authorizeHttpRequests(a->a
-    .requestMatchers("/api/auth/login","/actuator/health").permitAll()
+    
+    .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll().requestMatchers("/api/auth/login","/actuator/health").permitAll()
     .requestMatchers("/api/admin/**").hasRole("ADMIN")
     .requestMatchers(HttpMethod.GET,"/api/**").hasAnyRole("ADMIN","WAREHOUSE","TECHNICIAN")
     .requestMatchers(HttpMethod.POST,"/api/nha-cung-cap","/api/nha-cung-cap/**").hasRole("ADMIN")
@@ -27,3 +29,6 @@ public class SecurityConfig {
   return http.build();
  }
 }
+
+
+
