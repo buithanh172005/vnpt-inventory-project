@@ -98,8 +98,7 @@ const NhaCungCap = () => {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h2 style={{ margin: 0 }}>Quản lý nhà cung cấp</h2>
-          <div style={{ color: '#718096', marginTop: 5 }}>Thông tin các đơn vị cung ứng thiết bị</div>
+          
         </div>
         <Space>
           <Button icon={<ReloadOutlined />} onClick={fetchData}>Làm mới</Button>

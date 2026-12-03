@@ -182,8 +182,7 @@ const ThietBiList = () => {
     <div className="inventory-page">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h2 style={{ margin: 0 }}>Danh sách thiết bị</h2>
-          <div style={{ color: '#718096', marginTop: 5 }}>Quản lý thiết bị theo mã và số Serial riêng biệt</div>
+          
         </div>
         <Space wrap>
           <Button icon={<ReloadOutlined />} onClick={fetchData}>Làm mới</Button>

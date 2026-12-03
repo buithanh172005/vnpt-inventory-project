@@ -1,0 +1,1073 @@
+﻿
+========== BaoCao.jsx ==========
+
+import React,{useEffect,useState} from 'react';import {Card,Col,Row,Statistic,Table,Button,Space,message,Tag} from 'antd';import {ReloadOutlined,DownloadOutlined} from '@ant-design/icons';import axiosClient from '../api/axiosClient';
+export default function BaoCao(){const [s,setS]=useState(null),[w,setW]=useState(null),[stock,setStock]=useState(null),[loading,setLoading]=useState(false);const load=async()=>{setLoading(true);try{const [a,b,c]=await Promise.all([axiosClient.get('/bao-cao/tong-quan'),axiosClient.get('/bao-cao/bao-hanh'),axiosClient.get('/bao-cao/nhap-xuat-ton')]);setS(a.data);setW(b.data);setStock(c.data)}catch(e){message.error(e.response?.data?.message||'Không tải được báo cáo')}finally{setLoading(false)}};useEffect(()=>{load()},[]);const exportCsv=()=>{if(!stock)return;const lines=[['Nhóm','Giá trị'],['Tổng thiết bị',s.tongThietBi],['Trong kho',s.trongKho],['Đã cấp phát',s.daCapPhat],['Sắp hết bảo hành',s.sapHetBaoHanh],['Đã hết bảo hành',s.hetBaoHanh],...Object.entries(s.theoLoai||{}).map(([k,v])=>[`Loại: ${k}`,v]),...Object.entries(s.theoViTri||{}).map(([k,v])=>[`Vị trí: ${k}`,v])];const csv='\uFEFF'+lines.map(x=>x.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='bao-cao-vnpt-inventory.csv';a.click();URL.revokeObjectURL(url)};const cols=[{title:'Serial',dataIndex:'serialNumber'},{title:'Thiết bị',dataIndex:'tenThietBi'},{title:'Loại',dataIndex:'loaiThietBi'},{title:'Vị trí',dataIndex:'viTriKho'},{title:'Hạn bảo hành',dataIndex:'hanBaoHanh'},{title:'Trạng thái',dataIndex:'trangThai',render:v=><Tag color={v==='TRONG_KHO'?'green':'blue'}>{v}</Tag>}];return <div><Space style={{marginBottom:16}}><Button icon={<ReloadOutlined/>} onClick={load}>Làm mới</Button><Button type="primary" icon={<DownloadOutlined/>} onClick={exportCsv} disabled={!s}>Xuất CSV</Button></Space>{s&&<><Row gutter={[12,12]}>{[['Tổng thiết bị',s.tongThietBi],['Trong kho',s.trongKho],['Đã cấp phát',s.daCapPhat],['Tổng phiếu nhập',s.tongPhieuNhap],['Tổng phiếu xuất',s.tongPhieuXuat],['Sắp hết bảo hành',s.sapHetBaoHanh],['Đã hết bảo hành',s.hetBaoHanh]].map(([t,v])=><Col xs={12} md={6} key={t}><Card loading={loading}><Statistic title={t} value={v}/></Card></Col>)}</Row><Row gutter={[12,12]} style={{marginTop:8}}><Col xs={24} md={12}><Card title="Thiết bị theo loại"><Table size="small" pagination={false} dataSource={Object.entries(s.theoLoai||{}).map(([name,value])=>({name,value}))} rowKey="name" columns={[{title:'Loại thiết bị',dataIndex:'name'},{title:'Số lượng',dataIndex:'value'}]}/></Card></Col><Col xs={24} md={12}><Card title="Thiết bị theo vị trí kho"><Table size="small" pagination={false} dataSource={Object.entries(s.theoViTri||{}).map(([name,value])=>({name,value}))} rowKey="name" columns={[{title:'Vị trí',dataIndex:'name'},{title:'Số lượng',dataIndex:'value'}]}/></Card></Col></Row></>}{w&&<><Card title="Sắp hết hạn bảo hành (30 ngày)" style={{marginTop:16}}><Table rowKey="id" columns={cols} dataSource={w.sapHetHan||[]} size="small"/></Card><Card title="Đã hết hạn bảo hành" style={{marginTop:16}}><Table rowKey="id" columns={cols} dataSource={w.daHetHan||[]} size="small"/></Card></>}</div>}
+
+
+========== LichSuGiaoDich.jsx ==========
+
+import React, { useEffect, useMemo, useState } from 'react';
+import { Button, Card, DatePicker, Input, Select, Space, Table, Tag, message } from 'antd';
+import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
+import axiosClient from '../api/axiosClient';
+import dayjs from 'dayjs';
+
+const labels = {
+  NHAP_KHO: 'Nhập kho',
+  XUAT_KHO: 'Xuất kho',
+  THU_HOI: 'Thu hồi'
+};
+
+const colors = {
+  NHAP_KHO: 'green',
+  XUAT_KHO: 'blue',
+  THU_HOI: 'orange'
+};
+
+export default function LichSuGiaoDich() {
+  const [data, setData] = useState([]);
+  const [devices, setDevices] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [keyword, setKeyword] = useState('');
+  const [type, setType] = useState();
+  const [date, setDate] = useState(null);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const [historyRes, deviceRes] = await Promise.all([
+        axiosClient.get('/lich-su'),
+        axiosClient.get('/thiet-bi')
+      ]);
+      setData(Array.isArray(historyRes.data) ? historyRes.data : []);
+      setDevices(Array.isArray(deviceRes.data) ? deviceRes.data : []);
+    } catch {
+      message.error('Không tải được lịch sử giao dịch.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const deviceMap = useMemo(
+    () => new Map(devices.map(x => [x.id, x])),
+    [devices]
+  );
+
+  const filtered = useMemo(() => {
+    const q = keyword.trim().toLowerCase();
+    return data.filter(x => {
+      const tb = deviceMap.get(x.thietBiId);
+      const text = [
+        x.ghiChu, x.nguoiThucHien, x.loaiGiaoDich,
+        tb?.serialNumber, tb?.tenThietBi, tb?.maThietBi
+      ].join(' ').toLowerCase();
+      const sameDay = !date || (x.thoiGian && dayjs(x.thoiGian).isSame(date, 'day'));
+      return (!q || text.includes(q)) && (!type || x.loaiGiaoDich === type) && sameDay;
+    });
+  }, [data, deviceMap, keyword, type, date]);
+
+  const columns = [
+    { title: 'Thời gian', dataIndex: 'thoiGian', key: 'thoiGian', width:165,
+      render:v=>v?dayjs(v).format('DD/MM/YYYY HH:mm'):'—' },
+    { title: 'Loại giao dịch', dataIndex: 'loaiGiaoDich', key: 'loaiGiaoDich', width:130,
+      render:v=><Tag color={colors[v] || 'default'}>{labels[v] || v}</Tag> },
+    { title: 'Thiết bị', key: 'device',
+      render:(_,x)=>{
+        const tb=deviceMap.get(x.thietBiId);
+        return tb ? `${tb.tenThietBi} (${tb.serialNumber})` : `ID: ${x.thietBiId}`;
+      } },
+    { title: 'Người thực hiện', dataIndex: 'nguoiThucHien', key: 'nguoiThucHien', width:160 },
+    { title: 'Nội dung', dataIndex: 'ghiChu', key: 'ghiChu' }
+  ];
+
+  return <div>
+    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:18,flexWrap:'wrap',gap:12}}>
+      <div>
+        <h2 style={{margin:0}}>Lịch sử giao dịch toàn kho</h2>
+        <div style={{color:'#718096',marginTop:5}}>Theo dõi các hoạt động nhập kho, xuất kho và thu hồi</div>
+      </div>
+      <Button icon={<ReloadOutlined />} onClick={load}>Làm mới</Button>
+    </div>
+    <Card style={{marginBottom:16}}>
+      <Space wrap style={{width:'100%'}}>
+        <Input allowClear prefix={<SearchOutlined />} placeholder="Tìm Serial, tên thiết bị, người thực hiện..."
+          value={keyword} onChange={e=>setKeyword(e.target.value)} style={{width:300,maxWidth:'100%'}}/>
+        <Select allowClear placeholder="Loại giao dịch" style={{width:170}}
+          value={type} onChange={setType}
+          options={[
+            {value:'NHAP_KHO',label:'Nhập kho'},
+            {value:'XUAT_KHO',label:'Xuất kho'},
+            {value:'THU_HOI',label:'Thu hồi'}
+          ]}/>
+        <DatePicker allowClear placeholder="Lọc theo ngày" format="DD/MM/YYYY"
+          value={date} onChange={setDate}/>
+      </Space>
+      <div style={{marginTop:12,color:'#718096',fontSize:13}}>
+        Đang hiển thị {filtered.length} / {data.length} giao dịch
+      </div>
+    </Card>
+    <Card styles={{body:{padding:0}}}>
+      <Table rowKey="id" columns={columns} dataSource={filtered} loading={loading}
+        scroll={{x:900}} pagination={{pageSize:15,showTotal:t=>`Tổng ${t} giao dịch`}}/>
+    </Card>
+  </div>;
+}
+
+========== NhaCungCap.jsx ==========
+
+import React, { useEffect, useState } from 'react';
+import {
+  Table, Button, Modal, Form, Input, message, Space, Card, Popconfirm,
+  Row, Col, Statistic, Tag
+} from 'antd';
+import {
+  PlusOutlined, DeleteOutlined, EditOutlined, ReloadOutlined,
+  ShopOutlined
+} from '@ant-design/icons';
+import axiosClient from '../api/axiosClient';
+
+const NhaCungCap = () => {
+  const [data, setData] = useState([]);
+  const isAdmin = JSON.parse(localStorage.getItem('vnpt_user') || '{}').vaiTro === 'ADMIN';
+  const [loading, setLoading] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [form] = Form.useForm();
+
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      const res = await axiosClient.get('/nha-cung-cap');
+      setData(Array.isArray(res.data) ? res.data : []);
+    } catch {
+      message.error('Không tải được danh sách nhà cung cấp.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { fetchData(); }, []);
+
+  const openCreate = () => {
+    setEditing(null);
+    form.resetFields();
+    setOpen(true);
+  };
+
+  const openEdit = (record) => {
+    setEditing(record);
+    form.setFieldsValue(record);
+    setOpen(true);
+  };
+
+  const handleSave = async (values) => {
+    try {
+      if (editing) {
+        await axiosClient.put('/nha-cung-cap/' + editing.id, values);
+        message.success('Cập nhật nhà cung cấp thành công.');
+      } else {
+        await axiosClient.post('/nha-cung-cap', values);
+        message.success('Thêm nhà cung cấp thành công.');
+      }
+      setOpen(false);
+      form.resetFields();
+      await fetchData();
+    } catch {
+      message.error('Không thể lưu nhà cung cấp. Vui lòng kiểm tra dữ liệu.');
+    }
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      await axiosClient.delete('/nha-cung-cap/' + id);
+      message.success('Đã xóa nhà cung cấp.');
+      await fetchData();
+    } catch {
+      message.error('Không thể xóa. Có thể nhà cung cấp đang được thiết bị hoặc phiếu nhập sử dụng.');
+    }
+  };
+
+  const columns = [
+    { title: 'Tên nhà cung cấp', dataIndex: 'tenNcc', key: 'tenNcc',
+      render: value => <b>{value}</b> },
+    { title: 'Số điện thoại', dataIndex: 'soDienThoai', key: 'soDienThoai',
+      render: value => value || '—' },
+    { title: 'Email', dataIndex: 'email', key: 'email',
+      render: value => value || '—' },
+    { title: 'Địa chỉ', dataIndex: 'diaChi', key: 'diaChi',
+      render: value => value || '—' },
+    {
+      title: 'Thao tác', key: 'action', width: 150,
+      render: (_, record) => isAdmin ? (
+        <Space>
+          <Button icon={<EditOutlined />} size="small" onClick={() => openEdit(record)}>Sửa</Button>
+          <Popconfirm title="Bạn chắc chắn muốn xóa nhà cung cấp này?"
+            description="Nếu đang được dữ liệu khác sử dụng, backend có thể từ chối thao tác."
+            onConfirm={() => handleDelete(record.id)} okText="Xóa" cancelText="Hủy">
+            <Button danger icon={<DeleteOutlined />} size="small" />
+          </Popconfirm>
+        </Space>
+      ) : '—'
+    }
+  ];
+
+  return (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
+        <div>
+          <h2 style={{ margin: 0 }}>Quản lý nhà cung cấp</h2>
+          <div style={{ color: '#718096', marginTop: 5 }}>Thông tin các đơn vị cung ứng thiết bị</div>
+        </div>
+        <Space>
+          <Button icon={<ReloadOutlined />} onClick={fetchData}>Làm mới</Button>
+          {isAdmin && <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>Thêm nhà cung cấp</Button>}
+        </Space>
+      </div>
+
+      <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
+        <Col xs={24} md={8}>
+          <Card><Statistic title="Tổng nhà cung cấp" value={data.length} prefix={<ShopOutlined />} /></Card>
+        </Col>
+        <Col xs={24} md={16}>
+          <Card>
+            <Tag color="blue">Lưu ý</Tag>
+            Thông tin nhà cung cấp được dùng khi khai báo thiết bị và lập phiếu nhập kho.
+          </Card>
+        </Col>
+      </Row>
+
+      <Card styles={{ body: { padding: 0 } }}>
+        <Table columns={columns} dataSource={data} rowKey="id" loading={loading}
+          pagination={{ pageSize: 10, showTotal: total => `Tổng ${total} nhà cung cấp` }} />
+      </Card>
+
+      {isAdmin && <Modal title={editing ? 'Cập nhật nhà cung cấp' : 'Thêm nhà cung cấp'}
+        open={open} onCancel={() => setOpen(false)}
+        onOk={() => form.submit()} okText={editing ? 'Lưu thay đổi' : 'Thêm mới'}
+        destroyOnHidden>
+        <Form form={form} layout="vertical" onFinish={handleSave}>
+          <Form.Item name="tenNcc" label="Tên nhà cung cấp"
+            rules={[{ required: true, message: 'Vui lòng nhập tên nhà cung cấp' }]}>
+            <Input />
+          </Form.Item>
+          <Form.Item name="soDienThoai" label="Số điện thoại">
+            <Input />
+          </Form.Item>
+          <Form.Item name="email" label="Email"
+            rules={[{ type: 'email', message: 'Email không đúng định dạng' }]}>
+            <Input />
+          </Form.Item>
+          <Form.Item name="diaChi" label="Địa chỉ">
+            <Input.TextArea rows={3} />
+          </Form.Item>
+        </Form>
+      </Modal>}
+    </div>
+  );
+};
+
+export default NhaCungCap;
+
+========== PhieuNhap.jsx ==========
+
+import React, { useEffect, useState } from 'react';
+import {
+  Table, Button, Modal, Form, Input, Select, DatePicker,
+  message, Space, Card, Descriptions, Row, Col, Divider,
+  Popconfirm
+} from 'antd';
+
+import {
+  PlusOutlined, EyeOutlined, DeleteOutlined, ReloadOutlined
+} from '@ant-design/icons';
+
+import axiosClient from '../api/axiosClient';
+import dayjs from 'dayjs';
+
+export default function PhieuNhap() {
+
+  const [rows, setRows] = useState([]);
+  const [suppliers, setSuppliers] = useState([]);
+  const [devices, setDevices] = useState([]);
+  const [open, setOpen] = useState(false);
+  const [detail, setDetail] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  const [form] = Form.useForm();
+
+  const load = async () => {
+    setLoading(true);
+
+    try {
+      const [a, b, c] = await Promise.all([
+        axiosClient.get('/phieu-nhap'),
+        axiosClient.get('/nha-cung-cap'),
+        axiosClient.get('/thiet-bi')
+      ]);
+
+      setRows(Array.isArray(a.data) ? a.data : []);
+      setSuppliers(Array.isArray(b.data) ? b.data : []);
+      setDevices(Array.isArray(c.data) ? c.data : []);
+
+    } catch (e) {
+      message.error('Không tải được dữ liệu phiếu nhập');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const submit = async (values) => {
+
+    const newItems = (values.danhSachThietBiMoi || []).map(item => ({
+      maThietBi: item.maThietBi?.trim(),
+      serialNumber: item.serialNumber?.trim(),
+      tenThietBi: item.tenThietBi?.trim(),
+      loaiThietBi: item.loaiThietBi,
+      viTriKho: item.viTriKho?.trim() || null,
+      hanBaoHanh: item.hanBaoHanh
+        ? item.hanBaoHanh.format('YYYY-MM-DD')
+        : null
+    }));
+
+    const payload = {
+      maPhieu: values.maPhieu.trim(),
+      ngayNhap: values.ngayNhap.format('YYYY-MM-DD'),
+      nhaCungCapId: values.nhaCungCapId,
+      nguoiTao:
+        JSON.parse(localStorage.getItem('vnpt_user') || '{}').tenDangNhap
+        || 'Thủ kho',
+      ghiChu: values.ghiChu || '',
+      danhSachThietBiId: values.danhSachThietBiId || [],
+      danhSachThietBiMoi: newItems
+    };
+
+    try {
+      await axiosClient.post('/phieu-nhap', payload);
+
+      message.success('Nhập kho thành công');
+
+      setOpen(false);
+      form.resetFields();
+
+      await load();
+
+    } catch (e) {
+      message.error(
+        e.response?.data?.message || 'Không thể lập phiếu nhập'
+      );
+    }
+  };
+
+  const show = async (row) => {
+    try {
+      const result = await axiosClient.get(`/phieu-nhap/${row.id}`);
+      setDetail(result.data);
+    } catch (e) {
+      message.error('Không tải được chi tiết phiếu');
+    }
+  };
+
+  const inStock = devices.filter(
+    item => item.trangThai === 'TRONG_KHO'
+  );
+
+  const columns = [
+    {
+      title: 'Mã phiếu',
+      dataIndex: 'maPhieu'
+    },
+    {
+      title: 'Ngày nhập',
+      dataIndex: 'ngayNhap',
+      render: value =>
+        value ? dayjs(value).format('DD/MM/YYYY') : '—'
+    },
+    {
+      title: 'Nhà cung cấp',
+      dataIndex: 'nhaCungCapId',
+      render: id =>
+        suppliers.find(x => x.id === id)?.tenNcc || '—'
+    },
+    {
+      title: 'Người tạo',
+      dataIndex: 'nguoiTao'
+    },
+    {
+      title: 'Ghi chú',
+      dataIndex: 'ghiChu'
+    },
+    {
+      title: 'Chi tiết',
+      render: (_, row) => (
+        <Button
+          icon={<EyeOutlined />}
+          onClick={() => show(row)}
+        >
+          Xem
+        </Button>
+      )
+    }
+  ];
+
+  return (
+    <div>
+      <Space style={{ marginBottom: 16 }}>
+        <Button
+          type="primary"
+          icon={<PlusOutlined />}
+          onClick={() => {
+            form.resetFields();
+            form.setFieldsValue({
+              danhSachThietBiMoi: [{}]
+            });
+            setOpen(true);
+          }}
+        >
+          Lập phiếu nhập mới
+        </Button>
+
+        <Button
+          icon={<ReloadOutlined />}
+          onClick={load}
+        >
+          Làm mới
+        </Button>
+      </Space>
+
+      <Card>
+        <Table
+          rowKey="id"
+          columns={columns}
+          dataSource={rows}
+          loading={loading}
+        />
+      </Card>
+
+      <Modal
+        title="Lập phiếu nhập kho"
+        open={open}
+        onCancel={() => setOpen(false)}
+        onOk={() => form.submit()}
+        okText="Xác nhận nhập kho"
+        cancelText="Hủy"
+        width={950}
+        destroyOnHidden
+      >
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={submit}
+          initialValues={{
+            danhSachThietBiMoi: [{}]
+          }}
+        >
+          <Row gutter={16}>
+            <Col xs={24} md={8}>
+              <Form.Item
+                name="maPhieu"
+                label="Mã phiếu nhập"
+                rules={[
+                  { required: true, whitespace: true, message: 'Nhập mã phiếu' }
+                ]}
+              >
+                <Input placeholder="PN-2026-001" />
+              </Form.Item>
+            </Col>
+
+            <Col xs={24} md={8}>
+              <Form.Item
+                name="ngayNhap"
+                label="Ngày nhập"
+                rules={[
+                  { required: true, message: 'Chọn ngày nhập' }
+                ]}
+              >
+                <DatePicker
+                  style={{ width: '100%' }}
+                  format="DD/MM/YYYY"
+                />
+              </Form.Item>
+            </Col>
+
+            <Col xs={24} md={8}>
+              <Form.Item
+                name="nhaCungCapId"
+                label="Nhà cung cấp"
+                rules={[
+                  { required: true, message: 'Chọn nhà cung cấp' }
+                ]}
+              >
+                <Select
+                  showSearch
+                  optionFilterProp="label"
+                  options={suppliers.map(x => ({
+                    value: x.id,
+                    label: x.tenNcc
+                  }))}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Divider orientation="left">
+            Thiết bị mới nhập kho
+          </Divider>
+
+          <Form.List
+            name="danhSachThietBiMoi"
+            rules={[
+              {
+                validator: async (_, value) => {
+                  if (!value || value.length < 1) {
+                    throw new Error('Cần ít nhất một thiết bị mới');
+                  }
+                }
+              }
+            ]}
+          >
+            {(fields, { add, remove }, { errors }) => (
+              <>
+                {fields.map((field, index) => (
+                  <Card
+                    key={field.key}
+                    size="small"
+                    title={`Thiết bị ${index + 1}`}
+                    style={{ marginBottom: 12 }}
+                    extra={
+                      fields.length > 1 && (
+                        <Popconfirm
+                          title="Xóa thiết bị này?"
+                          onConfirm={() => remove(field.name)}
+                        >
+                          <Button
+                            danger
+                            type="text"
+                            icon={<DeleteOutlined />}
+                          />
+                        </Popconfirm>
+                      )
+                    }
+                  >
+                    <Row gutter={12}>
+                      <Col xs={24} md={8}>
+                        <Form.Item
+                          name={[field.name, 'maThietBi']}
+                          label="Mã thiết bị"
+                          rules={[
+                            { required: true, whitespace: true, message: 'Nhập mã thiết bị' }
+                          ]}
+                        >
+                          <Input placeholder="TB-001" />
+                        </Form.Item>
+                      </Col>
+
+                      <Col xs={24} md={8}>
+                        <Form.Item
+                          name={[field.name, 'serialNumber']}
+                          label="Serial Number"
+                          rules={[
+                            { required: true, whitespace: true, message: 'Nhập Serial Number' }
+                          ]}
+                        >
+                          <Input placeholder="Serial duy nhất" />
+                        </Form.Item>
+                      </Col>
+
+                      <Col xs={24} md={8}>
+                        <Form.Item
+                          name={[field.name, 'tenThietBi']}
+                          label="Tên thiết bị"
+                          rules={[
+                            { required: true, whitespace: true, message: 'Nhập tên thiết bị' }
+                          ]}
+                        >
+                          <Input placeholder="Modem Wi-Fi..." />
+                        </Form.Item>
+                      </Col>
+
+                      <Col xs={24} md={8}>
+                        <Form.Item
+                          name={[field.name, 'loaiThietBi']}
+                          label="Loại thiết bị"
+                          rules={[
+                            { required: true, message: 'Chọn loại thiết bị' }
+                          ]}
+                        >
+                          <Select
+                            showSearch
+                            options={[
+                              { value: 'Modem', label: 'Modem' },
+                              { value: 'Router', label: 'Router' },
+                              { value: 'Switch', label: 'Switch' },
+                              { value: 'OLT', label: 'OLT' },
+                              { value: 'ONT', label: 'ONT' },
+                              { value: 'ONU', label: 'ONU' },
+                              { value: 'Khác', label: 'Khác' }
+                            ]}
+                          />
+                        </Form.Item>
+                      </Col>
+
+                      <Col xs={24} md={8}>
+                        <Form.Item
+                          name={[field.name, 'viTriKho']}
+                          label="Vị trí kho"
+                        >
+                          <Input placeholder="Kệ A - Tầng 1" />
+                        </Form.Item>
+                      </Col>
+
+                      <Col xs={24} md={8}>
+                        <Form.Item
+                          name={[field.name, 'hanBaoHanh']}
+                          label="Hạn bảo hành"
+                        >
+                          <DatePicker
+                            style={{ width: '100%' }}
+                            format="DD/MM/YYYY"
+                          />
+                        </Form.Item>
+                      </Col>
+                    </Row>
+                  </Card>
+                ))}
+
+                <Button
+                  type="dashed"
+                  block
+                  icon={<PlusOutlined />}
+                  onClick={() => add({})}
+                >
+                  Thêm thiết bị vào phiếu
+                </Button>
+
+                <Form.ErrorList errors={errors} />
+              </>
+            )}
+          </Form.List>
+
+          <Divider orientation="left">
+            Thiết bị đã có trong kho (nếu cần)
+          </Divider>
+
+          <Form.Item
+            name="danhSachThietBiId"
+            label="Chọn thiết bị hiện có"
+          >
+            <Select
+              mode="multiple"
+              showSearch
+              optionFilterProp="label"
+              placeholder="Không bắt buộc"
+              options={inStock.map(x => ({
+                value: x.id,
+                label: `${x.tenThietBi} | ${x.serialNumber}`
+              }))}
+            />
+          </Form.Item>
+
+          <Form.Item
+            name="ghiChu"
+            label="Ghi chú chung"
+          >
+            <Input.TextArea
+              rows={2}
+              placeholder="Thông tin lô hàng, chứng từ..."
+            />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      <Modal
+        title="Chi tiết phiếu nhập"
+        open={!!detail}
+        onCancel={() => setDetail(null)}
+        footer={null}
+        width={850}
+      >
+        {detail && (
+          <>
+            <Descriptions bordered size="small" column={2}>
+              <Descriptions.Item label="Mã phiếu">
+                {detail.phieu?.maPhieu}
+              </Descriptions.Item>
+
+              <Descriptions.Item label="Ngày nhập">
+                {detail.phieu?.ngayNhap}
+              </Descriptions.Item>
+
+              <Descriptions.Item label="Người tạo">
+                {detail.phieu?.nguoiTao || '—'}
+              </Descriptions.Item>
+
+              <Descriptions.Item label="Ghi chú">
+                {detail.phieu?.ghiChu || '—'}
+              </Descriptions.Item>
+            </Descriptions>
+
+            <Table
+              style={{ marginTop: 16 }}
+              rowKey="id"
+              pagination={false}
+              dataSource={detail.thietBi || []}
+              columns={[
+                { title: 'Mã thiết bị', dataIndex: 'maThietBi' },
+                { title: 'Tên thiết bị', dataIndex: 'tenThietBi' },
+                { title: 'Serial Number', dataIndex: 'serialNumber' },
+                { title: 'Loại', dataIndex: 'loaiThietBi' },
+                { title: 'Vị trí kho', dataIndex: 'viTriKho' },
+                {
+                  title: 'Hạn bảo hành',
+                  dataIndex: 'hanBaoHanh',
+                  render: value =>
+                    value ? dayjs(value).format('DD/MM/YYYY') : '—'
+                }
+              ]}
+            />
+          </>
+        )}
+      </Modal>
+    </div>
+  );
+}
+
+========== PhieuXuat.jsx ==========
+
+import React,{useEffect,useMemo,useState} from 'react';import {Button,Card,DatePicker,Descriptions,Form,Input,message,Modal,Select,Space,Table} from 'antd';import {PlusOutlined,ReloadOutlined,EyeOutlined} from '@ant-design/icons';import axiosClient from '../api/axiosClient';import dayjs from 'dayjs';
+export default function PhieuXuat(){const [rows,setRows]=useState([]),[devices,setDevices]=useState([]),[open,setOpen]=useState(false),[detail,setDetail]=useState(null),[form]=Form.useForm(),[loading,setLoading]=useState(false);const load=async()=>{setLoading(true);try{const [a,b]=await Promise.all([axiosClient.get('/phieu-xuat'),axiosClient.get('/thiet-bi')]);setRows(a.data||[]);setDevices(b.data||[])}catch(e){message.error('Không tải được phiếu xuất hoặc thiết bị')}finally{setLoading(false)}};useEffect(()=>{load()},[]);const available=useMemo(()=>devices.filter(x=>x.trangThai==='TRONG_KHO'),[devices]);const submit=async v=>{try{await axiosClient.post('/phieu-xuat',{...v,ngayXuat:v.ngayXuat.format('YYYY-MM-DD'),nguoiTao:JSON.parse(localStorage.getItem('vnpt_user')||'{}').tenDangNhap||'Thủ kho'});message.success('Lập phiếu xuất thành công');setOpen(false);form.resetFields();load()}catch(e){message.error(e.response?.data?.message||'Xuất kho thất bại')}};const show=async r=>{try{const x=await axiosClient.get(`/phieu-xuat/${r.id}`);setDetail(x.data)}catch(e){message.error('Không tải được chi tiết phiếu')}};const columns=[{title:'Mã phiếu',dataIndex:'maPhieu'},{title:'Ngày xuất',dataIndex:'ngayXuat',render:v=>v?dayjs(v).format('DD/MM/YYYY'):'—'},{title:'Người nhận',dataIndex:'nguoiNhan'},{title:'Bộ phận',dataIndex:'boPhan'},{title:'Mục đích',dataIndex:'mucDich'},{title:'Chi tiết',render:(_,r)=><Button icon={<EyeOutlined/>} onClick={()=>show(r)}>Xem</Button>}];return <div><Space style={{marginBottom:16}}><Button type="primary" icon={<PlusOutlined/>} onClick={()=>setOpen(true)}>Lập phiếu xuất</Button><Button icon={<ReloadOutlined/>} onClick={load}>Làm mới</Button></Space><Card><Table rowKey="id" columns={columns} dataSource={rows} loading={loading}/></Card><Modal title="Lập phiếu xuất kho" open={open} onCancel={()=>setOpen(false)} onOk={()=>form.submit()} width={700}><Form form={form} layout="vertical" onFinish={submit}><Form.Item name="maPhieu" label="Mã phiếu" rules={[{required:true}]}><Input placeholder="PX-2026-001"/></Form.Item><Form.Item name="ngayXuat" label="Ngày xuất" rules={[{required:true}]}><DatePicker style={{width:'100%'}}/></Form.Item><Form.Item name="nguoiNhan" label="Người nhận" rules={[{required:true}]}><Input/></Form.Item><Form.Item name="boPhan" label="Bộ phận" rules={[{required:true}]}><Input/></Form.Item><Form.Item name="mucDich" label="Mục đích"><Input/></Form.Item><Form.Item name="danhSachThietBiId" label={`Thiết bị trong kho (${available.length})`} rules={[{required:true}]}><Select mode="multiple" showSearch optionFilterProp="label" options={available.map(x=>({value:x.id,label:`${x.tenThietBi} | ${x.serialNumber}`}))}/></Form.Item><Form.Item name="ghiChu" label="Ghi chú"><Input.TextArea rows={2}/></Form.Item></Form></Modal><Modal title="Chi tiết phiếu xuất" open={!!detail} onCancel={()=>setDetail(null)} footer={null} width={800}>{detail&&<><Descriptions bordered size="small" column={2}><Descriptions.Item label="Mã phiếu">{detail.phieu.maPhieu}</Descriptions.Item><Descriptions.Item label="Ngày xuất">{detail.phieu.ngayXuat}</Descriptions.Item><Descriptions.Item label="Người nhận">{detail.phieu.nguoiNhan}</Descriptions.Item><Descriptions.Item label="Bộ phận">{detail.phieu.boPhan}</Descriptions.Item><Descriptions.Item label="Mục đích">{detail.phieu.mucDich||'—'}</Descriptions.Item><Descriptions.Item label="Ghi chú">{detail.phieu.ghiChu||'—'}</Descriptions.Item></Descriptions><Table style={{marginTop:16}} rowKey="id" pagination={false} dataSource={detail.thietBi} columns={[{title:'Mã thiết bị',dataIndex:'maThietBi'},{title:'Tên thiết bị',dataIndex:'tenThietBi'},{title:'Serial',dataIndex:'serialNumber'},{title:'Loại',dataIndex:'loaiThietBi'}]}/></>}</Modal></div>}
+
+
+========== PhieuThuHoi.jsx ==========
+
+import React,{useEffect,useMemo,useState} from 'react';import {Button,Card,DatePicker,Form,Input,message,Modal,Select,Space,Table} from 'antd';import {PlusOutlined,ReloadOutlined} from '@ant-design/icons';import dayjs from 'dayjs';import axiosClient from '../api/axiosClient';
+export default function PhieuThuHoi(){const [rows,setRows]=useState([]),[devices,setDevices]=useState([]),[open,setOpen]=useState(false),[form]=Form.useForm(),[loading,setLoading]=useState(false);const load=async()=>{setLoading(true);try{const [a,b]=await Promise.all([axiosClient.get('/phieu-thu-hoi'),axiosClient.get('/thiet-bi')]);setRows(a.data||[]);setDevices(b.data||[])}catch(e){message.error('Không tải được dữ liệu thu hồi')}finally{setLoading(false)}};useEffect(()=>{load()},[]);const available=useMemo(()=>devices.filter(x=>x.trangThai==='DA_CAP_PHAT'),[devices]);const submit=async v=>{try{await axiosClient.post('/phieu-thu-hoi',{...v,ngayThuHoi:v.ngayThuHoi.format('YYYY-MM-DD'),nguoiTiepNhan:JSON.parse(localStorage.getItem('vnpt_user')||'{}').tenDangNhap||'Thủ kho'});message.success('Đã lập phiếu thu hồi');setOpen(false);form.resetFields();load()}catch(e){message.error(e.response?.data?.message||'Thu hồi thất bại')}};const cols=[{title:'Mã phiếu',dataIndex:'maPhieu'},{title:'Ngày thu hồi',dataIndex:'ngayThuHoi'},{title:'Người trả',dataIndex:'nguoiTra'},{title:'Người tiếp nhận',dataIndex:'nguoiTiepNhan'},{title:'Ghi chú',dataIndex:'ghiChu'}];return <div><Space style={{marginBottom:16}}><Button type="primary" icon={<PlusOutlined/>} onClick={()=>setOpen(true)}>Lập phiếu thu hồi</Button><Button icon={<ReloadOutlined/>} onClick={load}>Làm mới</Button></Space><Card><Table rowKey="id" columns={cols} dataSource={rows} loading={loading}/></Card><Modal title="Lập phiếu thu hồi thiết bị" open={open} onCancel={()=>setOpen(false)} onOk={()=>form.submit()} width={680} destroyOnHidden><Form form={form} layout="vertical" onFinish={submit}><Form.Item name="maPhieu" label="Mã phiếu" rules={[{required:true}]}><Input placeholder="TH-2026-001"/></Form.Item><Form.Item name="ngayThuHoi" label="Ngày thu hồi" rules={[{required:true}]}><DatePicker style={{width:'100%'}}/></Form.Item><Form.Item name="nguoiTra" label="Người trả" rules={[{required:true}]}><Input/></Form.Item><Form.Item name="danhSachThietBiId" label={`Thiết bị đã cấp phát (${available.length})`} rules={[{required:true}]}><Select mode="multiple" showSearch optionFilterProp="label" options={available.map(x=>({value:x.id,label:`${x.tenThietBi} | ${x.serialNumber} | ${x.nguoiDangGiu||''}`}))}/></Form.Item><Form.Item name="ghiChu" label="Ghi chú"><Input.TextArea rows={2}/></Form.Item></Form></Modal></div>}
+
+
+========== QuanLyTaiKhoan.jsx ==========
+
+import React,{useEffect,useState} from 'react';import {Button,Card,Form,Input,Modal,Select,Space,Switch,Table,message,Popconfirm} from 'antd';import {PlusOutlined,ReloadOutlined} from '@ant-design/icons';import axiosClient from '../api/axiosClient';
+export default function QuanLyTaiKhoan(){const [rows,setRows]=useState([]),[open,setOpen]=useState(false),[form]=Form.useForm(),[loading,setLoading]=useState(false);const load=async()=>{setLoading(true);try{const r=await axiosClient.get('/admin/users');setRows(r.data||[]);}catch(e){message.error(e.response?.data?.message||'Không tải được tài khoản');}finally{setLoading(false)}};useEffect(()=>{load()},[]);const save=async v=>{try{await axiosClient.post('/admin/users',v);message.success('Đã tạo tài khoản');setOpen(false);form.resetFields();load()}catch(e){message.error(e.response?.data?.message||'Không tạo được tài khoản')}};const toggle=async(r,checked)=>{try{await axiosClient.put(`/admin/users/${r.id}`,{kichHoat:checked});load()}catch(e){message.error('Không cập nhật được tài khoản')}};const columns=[{title:'Tên đăng nhập',dataIndex:'tenDangNhap'},{title:'Vai trò',dataIndex:'vaiTro',render:v=>({ADMIN:'Quản trị viên',WAREHOUSE:'Thủ kho',TECHNICIAN:'Nhân viên kỹ thuật'}[v]||v)},{title:'Ngày tạo',dataIndex:'ngayTao',render:v=>v?new Date(v).toLocaleString('vi-VN'):'—'},{title:'Kích hoạt',dataIndex:'kichHoat',render:(v,r)=><Switch checked={v} onChange={x=>toggle(r,x)}/> }];return <div><Space style={{marginBottom:16}}><Button type="primary" icon={<PlusOutlined/>} onClick={()=>setOpen(true)}>Tạo tài khoản</Button><Button icon={<ReloadOutlined/>} onClick={load}>Làm mới</Button></Space><Card><Table rowKey="id" columns={columns} dataSource={rows} loading={loading}/></Card><Modal title="Tạo tài khoản" open={open} onCancel={()=>setOpen(false)} onOk={()=>form.submit()}><Form form={form} layout="vertical" onFinish={save}><Form.Item name="tenDangNhap" label="Tên đăng nhập" rules={[{required:true}]}><Input/></Form.Item><Form.Item name="matKhau" label="Mật khẩu (ít nhất 12 ký tự)" rules={[{required:true,min:12}]}><Input.Password/></Form.Item><Form.Item name="vaiTro" label="Vai trò" initialValue="TECHNICIAN" rules={[{required:true}]}><Select options={[{value:'ADMIN',label:'Quản trị viên'},{value:'WAREHOUSE',label:'Thủ kho'},{value:'TECHNICIAN',label:'Nhân viên kỹ thuật'}]}/></Form.Item></Form></Modal></div>}
+
+
+========== ThietBiList.jsx ==========
+
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Table, Input, Button, Tag, Space, message, Modal, Form, Select,
+  DatePicker, Timeline, Card, Row, Col, Statistic, Popconfirm, Tooltip
+} from 'antd';
+import {
+  SearchOutlined, ExportOutlined, PlusOutlined, EyeOutlined,
+  RollbackOutlined, EditOutlined, ReloadOutlined, DatabaseOutlined
+} from '@ant-design/icons';
+import axiosClient from '../api/axiosClient';
+import dayjs from 'dayjs';
+
+const statusOptions = [
+  { value: 'TRONG_KHO', label: 'Trong kho' },
+  { value: 'DA_CAP_PHAT', label: 'Đã cấp phát' }
+];
+
+const statusTag = (status) => {
+  if (status === 'TRONG_KHO') return <Tag color="success">Trong kho</Tag>;
+  if (status === 'DA_CAP_PHAT') return <Tag color="processing">Đã cấp phát</Tag>;
+  return <Tag>{status || 'Chưa xác định'}</Tag>;
+};
+
+const ThietBiList = () => {
+  const [data, setData] = useState([]);
+  const canManage = ['ADMIN', 'WAREHOUSE'].includes(JSON.parse(localStorage.getItem('vnpt_user') || '{}').vaiTro);
+  const [suppliers, setSuppliers] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [keyword, setKeyword] = useState('');
+  const [filterStatus, setFilterStatus] = useState();
+  const [filterType, setFilterType] = useState();
+  const [filterLocation, setFilterLocation] = useState();
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [form] = Form.useForm();
+
+  const [exportOpen, setExportOpen] = useState(false);
+  const [selectedRecord, setSelectedRecord] = useState(null);
+  const [exportForm] = Form.useForm();
+
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyData, setHistoryData] = useState([]);
+
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      const [deviceRes, supplierRes] = await Promise.all([
+        axiosClient.get('/thiet-bi'),
+        axiosClient.get('/nha-cung-cap')
+      ]);
+      setData(Array.isArray(deviceRes.data) ? deviceRes.data : []);
+      setSuppliers(Array.isArray(supplierRes.data) ? supplierRes.data : []);
+    } catch (error) {
+      message.error('Không tải được dữ liệu thiết bị hoặc nhà cung cấp.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { fetchData(); }, []);
+
+  const typeOptions = useMemo(() => {
+    const values = [...new Set(data.map(x => x.loaiThietBi).filter(Boolean))];
+    return values.map(value => ({ value, label: value }));
+  }, [data]);
+
+  const locationOptions = useMemo(() => {
+    const values = [...new Set(data.map(x => x.viTriKho).filter(Boolean))];
+    return values.map(value => ({ value, label: value }));
+  }, [data]);
+
+  const filteredData = useMemo(() => {
+    const q = keyword.trim().toLowerCase();
+    return data.filter(item => {
+      const matchesKeyword = !q || [
+        item.maThietBi, item.tenThietBi, item.serialNumber,
+        item.loaiThietBi, item.viTriKho, item.nguoiDangGiu
+      ].some(value => String(value || '').toLowerCase().includes(q));
+
+      return matchesKeyword
+        && (!filterStatus || item.trangThai === filterStatus)
+        && (!filterType || item.loaiThietBi === filterType)
+        && (!filterLocation || item.viTriKho === filterLocation);
+    });
+  }, [data, keyword, filterStatus, filterType, filterLocation]);
+
+  const inStock = data.filter(x => x.trangThai === 'TRONG_KHO').length;
+  const assigned = data.filter(x => x.trangThai === 'DA_CAP_PHAT').length;
+  const warrantySoon = data.filter(x => {
+    if (!x.hanBaoHanh) return false;
+    const days = dayjs(x.hanBaoHanh).diff(dayjs(), 'day');
+    return days >= 0 && days <= 30;
+  }).length;
+
+  const openCreate = () => {
+    setEditing(null);
+    form.resetFields();
+    setModalOpen(true);
+  };
+
+  const openEdit = (record) => {
+    setEditing(record);
+    form.setFieldsValue({
+      ...record,
+      hanBaoHanh: record.hanBaoHanh ? dayjs(record.hanBaoHanh) : null
+    });
+    setModalOpen(true);
+  };
+
+  const handleSave = async (values) => {
+    try {
+      const payload = {
+        ...values,
+        hanBaoHanh: values.hanBaoHanh
+          ? values.hanBaoHanh.format('YYYY-MM-DD')
+          : null,
+        trangThai: editing ? editing.trangThai : 'TRONG_KHO',
+        nguoiDangGiu: editing ? editing.nguoiDangGiu : null
+      };
+
+      if (editing) {
+        await axiosClient.put('/thiet-bi/' + editing.id, payload);
+        message.success('Cập nhật thiết bị thành công.');
+      } else {
+        await axiosClient.post('/thiet-bi', payload);
+        message.success('Thêm thiết bị thành công.');
+      }
+
+      setModalOpen(false);
+      form.resetFields();
+      await fetchData();
+    } catch (error) {
+      const status = error.response?.status;
+      if (status === 409 || status === 400) {
+        message.error('Dữ liệu không hợp lệ hoặc Serial đã tồn tại.');
+      } else {
+        message.error('Không thể lưu thiết bị. Vui lòng kiểm tra kết nối backend.');
+      }
+    }
+  };
+
+
+  const showHistory = async (record) => {
+    setSelectedRecord(record);
+    try {
+      const res = await axiosClient.get('/thiet-bi/' + record.id + '/lich-su');
+      setHistoryData(Array.isArray(res.data) ? res.data : []);
+      setHistoryOpen(true);
+    } catch {
+      message.error('Không tải được lịch sử giao dịch.');
+    }
+  };
+
+  const columns = [
+    { title: 'Mã thiết bị', dataIndex: 'maThietBi', key: 'maThietBi', width: 120 },
+    { title: 'Tên thiết bị', dataIndex: 'tenThietBi', key: 'tenThietBi', width: 180 },
+    { title: 'Serial Number', dataIndex: 'serialNumber', key: 'serialNumber', width: 160 },
+    { title: 'Loại thiết bị', dataIndex: 'loaiThietBi', key: 'loaiThietBi', width: 130 },
+    { title: 'Vị trí kho', dataIndex: 'viTriKho', key: 'viTriKho', width: 140,
+      render: value => value || '—' },
+    { title: 'Nhà cung cấp', dataIndex: 'nhaCungCapId', key: 'nhaCungCapId', width: 160,
+      render: id => suppliers.find(x => x.id === id)?.tenNcc || '—' },
+    { title: 'Hạn bảo hành', dataIndex: 'hanBaoHanh', key: 'hanBaoHanh', width: 120,
+      render: value => value ? dayjs(value).format('DD/MM/YYYY') : '—' },
+    { title: 'Trạng thái', dataIndex: 'trangThai', key: 'trangThai', width: 120,
+      render: statusTag },
+    { title: 'Người đang giữ', dataIndex: 'nguoiDangGiu', key: 'nguoiDangGiu', width: 160,
+      render: value => value || '—' },
+    {
+      title: 'Thao tác', key: 'actions', fixed: 'right', width: 110,
+      render: (_, record) => (
+        <Space size={4}>
+          {canManage && <Tooltip title="Sửa thông tin"><Button size="small" icon={<EditOutlined />} onClick={() => openEdit(record)} /></Tooltip>}
+          <Tooltip title="Lịch sử"><Button size="small" icon={<EyeOutlined />} onClick={() => showHistory(record)} /></Tooltip>
+        </Space>
+      )
+    }
+  ];
+
+  return (
+    <div className="inventory-page">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
+        <div>
+          <h2 style={{ margin: 0 }}>Danh sách thiết bị</h2>
+          <div style={{ color: '#718096', marginTop: 5 }}>Quản lý thiết bị theo mã và số Serial riêng biệt</div>
+        </div>
+        <Space wrap>
+          <Button icon={<ReloadOutlined />} onClick={fetchData}>Làm mới</Button>
+          {canManage && <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>Thêm thiết bị</Button>}
+        </Space>
+      </div>
+
+      <Row gutter={[12, 12]} style={{ marginBottom: 18 }}>
+        <Col xs={12} md={6}><Card><Statistic title="Tổng thiết bị" value={data.length} prefix={<DatabaseOutlined />} /></Card></Col>
+        <Col xs={12} md={6}><Card><Statistic title="Trong kho" value={inStock} valueStyle={{ color: '#16834a' }} /></Card></Col>
+        <Col xs={12} md={6}><Card><Statistic title="Đã cấp phát" value={assigned} valueStyle={{ color: '#1677ff' }} /></Card></Col>
+        <Col xs={12} md={6}><Card><Statistic title="Sắp hết bảo hành" value={warrantySoon} valueStyle={{ color: '#d48806' }} /></Card></Col>
+      </Row>
+
+      <Card style={{ marginBottom: 16 }}>
+        <Row gutter={[12, 12]}>
+          <Col xs={24} md={8}>
+            <Input allowClear prefix={<SearchOutlined />} placeholder="Tìm mã, tên, Serial, người giữ..."
+              value={keyword} onChange={e => setKeyword(e.target.value)} />
+          </Col>
+          <Col xs={12} md={5}>
+            <Select allowClear style={{ width: '100%' }} placeholder="Trạng thái"
+              options={statusOptions} value={filterStatus} onChange={setFilterStatus} />
+          </Col>
+          <Col xs={12} md={5}>
+            <Select allowClear showSearch optionFilterProp="label" style={{ width: '100%' }}
+              placeholder="Loại thiết bị" options={typeOptions}
+              value={filterType} onChange={setFilterType} />
+          </Col>
+          <Col xs={12} md={6}>
+            <Select allowClear showSearch optionFilterProp="label" style={{ width: '100%' }}
+              placeholder="Vị trí kho" options={locationOptions}
+              value={filterLocation} onChange={setFilterLocation} />
+          </Col>
+        </Row>
+        <div style={{ color: '#718096', marginTop: 12, fontSize: 13 }}>
+          Đang hiển thị {filteredData.length} / {data.length} thiết bị
+        </div>
+      </Card>
+
+      <Card styles={{ body: { padding: 0 } }}>
+        <Table columns={columns} dataSource={filteredData} rowKey="id" loading={loading}
+          scroll={{ x: 1500 }} pagination={{ pageSize: 10, showSizeChanger: true,
+            showTotal: total => `Tổng ${total} thiết bị` }} />
+      </Card>
+
+      <Modal title={editing ? 'Cập nhật thiết bị' : 'Thêm thiết bị mới'}
+        open={modalOpen} onCancel={() => setModalOpen(false)}
+        onOk={() => form.submit()} okText={editing ? 'Lưu thay đổi' : 'Thêm thiết bị'}
+        destroyOnHidden width={650}>
+        <Form form={form} layout="vertical" onFinish={handleSave}>
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item name="maThietBi" label="Mã thiết bị" rules={[{ required: true, message: 'Nhập mã thiết bị' }]}>
+                <Input />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="serialNumber" label="Serial Number" rules={[{ required: true, message: 'Nhập Serial' }]}>
+                <Input disabled={!!editing} />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Form.Item name="tenThietBi" label="Tên thiết bị" rules={[{ required: true, message: 'Nhập tên thiết bị' }]}>
+            <Input />
+          </Form.Item>
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item name="loaiThietBi" label="Loại thiết bị" rules={[{ required: true, message: 'Chọn loại thiết bị' }]}>
+                <Select showSearch options={[
+                  { value: 'Modem', label: 'Modem' },
+                  { value: 'Router', label: 'Router' },
+                  { value: 'Switch', label: 'Switch' },
+                  { value: 'OLT', label: 'OLT' },
+                  { value: 'ONT', label: 'ONT' },
+                  { value: 'ONU', label: 'ONU' },
+                  { value: 'Khác', label: 'Khác' }
+                ]} />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="nhaCungCapId" label="Nhà cung cấp">
+                <Select allowClear showSearch optionFilterProp="label"
+                  options={suppliers.map(x => ({ value: x.id, label: x.tenNcc }))} />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item name="viTriKho" label="Vị trí kho">
+                <Input placeholder="Ví dụ: Kệ A - Tầng 1" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="hanBaoHanh" label="Hạn bảo hành">
+                <DatePicker style={{ width: '100%' }} format="DD/MM/YYYY" />
+              </Form.Item>
+            </Col>
+          </Row>
+        </Form>
+      </Modal>
+
+
+      <Modal title={'Lịch sử giao dịch: ' + (selectedRecord?.tenThietBi || '')}
+        open={historyOpen} onCancel={() => setHistoryOpen(false)} footer={null} width={650}>
+        <Timeline items={historyData.map(item => ({
+          color: item.loaiGiaoDich === 'NHAP_KHO' ? 'green'
+            : item.loaiGiaoDich === 'XUAT_KHO' ? 'blue' : 'red',
+          children: (
+            <div>
+              <b>{item.loaiGiaoDich === 'NHAP_KHO' ? 'Nhập kho'
+                : item.loaiGiaoDich === 'XUAT_KHO' ? 'Cấp phát'
+                : item.loaiGiaoDich === 'THU_HOI' ? 'Thu hồi' : item.loaiGiaoDich}</b>
+              <div>{item.ghiChu}</div>
+              <small style={{ color: '#8993a4' }}>
+                {item.thoiGian ? dayjs(item.thoiGian).format('DD/MM/YYYY HH:mm') : ''}
+                {' · '}{item.nguoiThucHien || 'Hệ thống'}
+              </small>
+            </div>
+          )
+        }))} />
+      </Modal>
+    </div>
+  );
+};
+
+export default ThietBiList;

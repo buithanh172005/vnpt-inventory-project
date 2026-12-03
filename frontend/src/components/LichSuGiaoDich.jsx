@@ -77,8 +77,7 @@ export default function LichSuGiaoDich() {
   return <div>
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:18,flexWrap:'wrap',gap:12}}>
       <div>
-        <h2 style={{margin:0}}>Lịch sử giao dịch toàn kho</h2>
-        <div style={{color:'#718096',marginTop:5}}>Theo dõi các hoạt động nhập kho, xuất kho và thu hồi</div>
+        
       </div>
       <Button icon={<ReloadOutlined />} onClick={load}>Làm mới</Button>
     </div>

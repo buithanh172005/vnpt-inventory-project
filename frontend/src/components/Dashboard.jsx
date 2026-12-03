@@ -1,579 +1,418 @@
-import React, { useEffect, useState } from 'react';
-import { Row, Col, Card, Statistic, Table, Tag, message, Spin } from 'antd';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  DatabaseOutlined,
-  InboxOutlined,
-  SendOutlined,
-  WarningOutlined,
-  AppstoreOutlined,
-  CalendarOutlined,
-  ArrowUpOutlined
+    Alert,
+    Card,
+    Col,
+    Empty,
+    Row,
+    Skeleton,
+    Table,
+    Tag,
+    Tooltip,
+} from 'antd';
+import {
+    AppstoreOutlined,
+    ArrowDownOutlined,
+    ArrowUpOutlined,
+    CalendarOutlined,
+    DatabaseOutlined,
+    InboxOutlined,
+    SendOutlined,
+    WarningOutlined,
 } from '@ant-design/icons';
 import {
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid
+    Bar,
+    BarChart,
+    CartesianGrid,
+    Cell,
+    Pie,
+    PieChart,
+    ResponsiveContainer,
+    Tooltip as ChartTooltip,
+    XAxis,
+    YAxis,
 } from 'recharts';
-import { motion } from 'framer-motion';
 import axiosClient from '../api/axiosClient';
 import dayjs from 'dayjs';
 
-const COLORS = ['#1677ff', '#13b981', '#f59e0b', '#8b5cf6', '#ec4899'];
+const COLORS = ['#1677ff', '#13b8a6', '#f5a623', '#8b7cf6', '#ef6b82'];
+
+const getRows = (response) => {
+    const data = response?.data;
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data?.data)) return data.data;
+    if (Array.isArray(data?.content)) return data.content;
+    if (Array.isArray(data?.result)) return data.result;
+    return [];
+};
+
+const formatNumber = (value) =>
+    new Intl.NumberFormat('vi-VN').format(Number(value || 0));
 
 const Dashboard = () => {
-  const [stats, setStats] = useState({
-    total: 0,
-    inStock: 0,
-    issued: 0
-  });
+    const [devices, setDevices] = useState([]);
+    const [warnings, setWarnings] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState('');
 
-  const [chartData, setChartData] = useState([]);
-  const [barData, setBarData] = useState([]);
-  const [warnings, setWarnings] = useState([]);
-  const [loading, setLoading] = useState(true);
+    useEffect(() => {
+        let active = true;
 
-  useEffect(() => {
-    const fetchDashboard = async () => {
-      try {
-        const [deviceRes, warningRes] = await Promise.all([
-          axiosClient.get('/thiet-bi'),
-          axiosClient.get('/thiet-bi/canh-bao-bao-hanh')
-        ]);
+        const loadDashboard = async () => {
+            setLoading(true);
+            setLoadError('');
 
-        const data = Array.isArray(deviceRes.data)
-          ? deviceRes.data
-          : [];
+            try {
+                const results = await Promise.allSettled([
+                    axiosClient.get('/thiet-bi'),
+                    axiosClient.get('/thiet-bi/canh-bao-bao-hanh'),
+                ]);
 
-        const warningData = Array.isArray(warningRes.data)
-          ? warningRes.data
-          : [];
+                if (!active) return;
 
-        setStats({
-          total: data.length,
-          inStock: data.filter(
-            x => x.trangThai === 'TRONG_KHO'
-          ).length,
-          issued: data.filter(
-            x => x.trangThai === 'DA_CAP_PHAT'
-          ).length
-        });
-
-        setWarnings(warningData);
-
-        // Thống kê theo hãng
-        const brands = {};
-
-        // Thống kê theo loại thiết bị
-        const types = {};
-
-        data.forEach(item => {
-          const ma = (item.maThietBi || '').toUpperCase();
-          const ten = (item.tenThietBi || '').toUpperCase();
-
-          let brand = 'Khác';
-
-          if (ma.includes('MODEM') || ten.includes('IGATE')) {
-            brand = 'iGate';
-          } else if (ten.includes('HUAWEI')) {
-            brand = 'Huawei';
-          } else if (ten.includes('CISCO')) {
-            brand = 'Cisco';
-          }
-
-          brands[brand] = (brands[brand] || 0) + 1;
-
-          const type = item.loaiThietBi || 'Chưa phân loại';
-          types[type] = (types[type] || 0) + 1;
-        });
-
-        setChartData(
-          Object.keys(brands).map(key => ({
-            name: key,
-            value: brands[key]
-          }))
-        );
-
-        setBarData(
-          Object.keys(types).map(key => ({
-            name: key,
-            count: types[key]
-          }))
-        );
-
-      } catch (error) {
-        message.error('Không thể tải dữ liệu tổng quan!');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchDashboard();
-  }, []);
-
-  const warningColumns = [
-    {
-      title: 'MÃ THIẾT BỊ',
-      dataIndex: 'maThietBi',
-      key: 'maThietBi',
-      width: 150,
-      render: text => (
-        <span style={{ fontWeight: 600, color: '#334155' }}>
-          {text}
-        </span>
-      )
-    },
-    {
-      title: 'TÊN THIẾT BỊ',
-      dataIndex: 'tenThietBi',
-      key: 'tenThietBi',
-      render: text => (
-        <span style={{ color: '#475569' }}>{text}</span>
-      )
-    },
-    {
-      title: 'HẠN BẢO HÀNH',
-      dataIndex: 'hanBaoHanh',
-      key: 'hanBaoHanh',
-      width: 160,
-      render: text => {
-        const isExpired = dayjs(text).isBefore(dayjs(), 'day');
-
-        return (
-          <Tag
-            color={isExpired ? 'red' : 'orange'}
-            style={{
-              borderRadius: 6,
-              padding: '3px 10px',
-              fontWeight: 600
-            }}
-          >
-            {dayjs(text).format('DD/MM/YYYY')}
-          </Tag>
-        );
-      }
-    }
-  ];
-
-  const statCards = [
-    {
-      title: 'Tổng thiết bị',
-      value: stats.total,
-      icon: <DatabaseOutlined />,
-      color: '#1677ff',
-      bg: '#eaf3ff',
-      description: 'Tổng số thiết bị trong hệ thống'
-    },
-    {
-      title: 'Thiết bị trong kho',
-      value: stats.inStock,
-      icon: <InboxOutlined />,
-      color: '#16a36a',
-      bg: '#e8f8f0',
-      description: 'Thiết bị hiện đang lưu kho'
-    },
-    {
-      title: 'Đã cấp phát',
-      value: stats.issued,
-      icon: <SendOutlined />,
-      color: '#e58a16',
-      bg: '#fff5e6',
-      description: 'Thiết bị đã được cấp phát'
-    },
-    {
-      title: 'Cảnh báo bảo hành',
-      value: warnings.length,
-      icon: <WarningOutlined />,
-      color: '#dc4545',
-      bg: '#fff0f0',
-      description: 'Thiết bị cần theo dõi bảo hành'
-    }
-  ];
-
-  const panelStyle = {
-    borderRadius: 12,
-    border: '1px solid #edf0f5',
-    boxShadow: '0 3px 15px rgba(15, 23, 42, 0.035)',
-    height: '100%'
-  };
-
-  return (
-    <div
-      style={{
-        padding: '4px 2px 24px',
-        background: '#f8fafc',
-        minHeight: '100%'
-      }}
-    >
-      {/* PAGE HEADER */}
-      <div
-        style={{
-          marginBottom: 26,
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: 12
-        }}
-      >
-        <div>
-          <h2
-            style={{
-              fontSize: 25,
-              fontWeight: 700,
-              color: '#172b4d',
-              margin: 0
-            }}
-          >
-            Tổng quan hệ thống
-          </h2>
-
-          <p
-            style={{
-              color: '#8492a6',
-              fontSize: 13,
-              margin: '7px 0 0'
-            }}
-          >
-            Theo dõi tình hình quản lý kho thiết bị mạng VNPT
-          </p>
-        </div>
-
-        <Tag
-          color="blue"
-          style={{
-            padding: '7px 13px',
-            borderRadius: 7,
-            fontSize: 12,
-            fontWeight: 600
-          }}
-        >
-          <CalendarOutlined style={{ marginRight: 6 }} />
-          {dayjs().format('DD/MM/YYYY')}
-        </Tag>
-      </div>
-
-      <Spin spinning={loading} tip="Đang tải dữ liệu...">
-        {/* STATISTIC CARDS */}
-        <Row gutter={[18, 18]}>
-          {statCards.map((item, index) => (
-            <Col xs={24} sm={12} xl={6} key={item.title}>
-              <motion.div
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.08 }}
-                whileHover={{
-                  y: -4,
-                  transition: { duration: 0.2 }
-                }}
-              >
-                <Card
-                  bordered={false}
-                  style={{
-                    borderRadius: 12,
-                    border: '1px solid #edf0f5',
-                    boxShadow: '0 3px 15px rgba(15,23,42,0.035)',
-                    height: '100%'
-                  }}
-                  styles={{ body: { padding: '22px 20px' } }}
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'flex-start'
-                    }}
-                  >
-                    <div style={{ flex: 1 }}>
-                      <div
-                        style={{
-                          color: '#64748b',
-                          fontSize: 13,
-                          fontWeight: 600,
-                          marginBottom: 13
-                        }}
-                      >
-                        {item.title}
-                      </div>
-
-                      <Statistic
-                        value={item.value}
-                        valueStyle={{
-                          fontSize: 30,
-                          fontWeight: 700,
-                          color: '#172b4d'
-                        }}
-                      />
-
-                      <div
-                        style={{
-                          color: '#94a3b8',
-                          fontSize: 11,
-                          marginTop: 9
-                        }}
-                      >
-                        {item.description}
-                      </div>
-                    </div>
-
-                    <div
-                      style={{
-                        width: 48,
-                        height: 48,
-                        borderRadius: 12,
-                        background: item.bg,
-                        color: item.color,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: 23
-                      }}
-                    >
-                      {item.icon}
-                    </div>
-                  </div>
-                </Card>
-              </motion.div>
-            </Col>
-          ))}
-        </Row>
-
-        {/* CHARTS AND WARRANTY */}
-        <Row gutter={[18, 18]} style={{ marginTop: 22 }}>
-          <Col xs={24} xl={10}>
-            <motion.div
-              initial={{ opacity: 0, x: -15 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.5 }}
-              style={{ height: '100%' }}
-            >
-              <Card
-                title={
-                  <span style={{ fontWeight: 700, color: '#26364b' }}>
-                    <AppstoreOutlined
-                      style={{ color: '#1677ff', marginRight: 9 }}
-                    />
-                    Cơ cấu thiết bị theo hãng
-                  </span>
+                if (results[0].status === 'fulfilled') {
+                    setDevices(getRows(results[0].value));
+                } else {
+                    setDevices([]);
+                    setLoadError('Không thể tải danh sách thiết bị. Vui lòng kiểm tra kết nối máy chủ.');
                 }
-                bordered={false}
-                style={panelStyle}
-              >
-                <div style={{ height: 310 }}>
-                  {chartData.length > 0 ? (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={chartData}
-                          cx="50%"
-                          cy="46%"
-                          innerRadius={65}
-                          outerRadius={100}
-                          paddingAngle={4}
-                          dataKey="value"
-                          nameKey="name"
-                        >
-                          {chartData.map((entry, index) => (
-                            <Cell
-                              key={entry.name}
-                              fill={COLORS[index % COLORS.length]}
-                            />
-                          ))}
-                        </Pie>
 
-                        <Tooltip
-                          contentStyle={{
-                            borderRadius: 8,
-                            border: 'none',
-                            boxShadow: '0 4px 15px rgba(0,0,0,0.1)'
-                          }}
-                        />
+                if (results[1].status === 'fulfilled') {
+                    setWarnings(getRows(results[1].value));
+                } else {
+                    setWarnings([]);
+                }
+            } catch (error) {
+                if (active) {
+                    setLoadError('Đã xảy ra lỗi khi tải dữ liệu tổng quan.');
+                }
+            } finally {
+                if (active) setLoading(false);
+            }
+        };
 
-                        <Legend
-                          verticalAlign="bottom"
-                          iconType="circle"
-                        />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  ) : (
-                    <div
-                      style={{
-                        height: '100%',
-                        display: 'flex',
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                        color: '#94a3b8'
-                      }}
-                    >
-                      Chưa có dữ liệu thống kê
+        loadDashboard();
+
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    const stats = useMemo(() => {
+        const total = devices.length;
+        const inStock = devices.filter((item) =>
+            String(item.trangThai || '').toUpperCase().includes('TRONG_KHO')
+        ).length;
+        const issued = devices.filter((item) =>
+            String(item.trangThai || '').toUpperCase().includes('DA_CAP_PHAT')
+        ).length;
+
+        return { total, inStock, issued, warning: warnings.length };
+    }, [devices, warnings]);
+
+    const pieData = useMemo(() => {
+        const result = [
+            { name: 'Trong kho', value: stats.inStock },
+            { name: 'Đã cấp phát', value: stats.issued },
+        ];
+
+        const other = Math.max(0, stats.total - stats.inStock - stats.issued);
+        if (other > 0) result.push({ name: 'Khác', value: other });
+
+        return result.filter((item) => item.value > 0);
+    }, [stats]);
+
+    const brandData = useMemo(() => {
+        const groups = {};
+
+        devices.forEach((item) => {
+            const brand = item.thuongHieu || item.hangSanXuat || item.nhaSanXuat || 'Khác';
+            groups[brand] = (groups[brand] || 0) + 1;
+        });
+
+        return Object.entries(groups)
+            .map(([name, total]) => ({ name, total }))
+            .sort((a, b) => b.total - a.total)
+            .slice(0, 6);
+    }, [devices]);
+
+    const warningColumns = [
+        {
+            title: 'Mã thiết bị',
+            dataIndex: 'maThietBi',
+            key: 'maThietBi',
+            render: (value) => <span className="dashboard-code">{value || '—'}</span>,
+        },
+        {
+            title: 'Tên thiết bị',
+            dataIndex: 'tenThietBi',
+            key: 'tenThietBi',
+            ellipsis: true,
+            render: (value) => <span className="dashboard-device-name">{value || 'Chưa có tên'}</span>,
+        },
+        {
+            title: 'Hạn bảo hành',
+            dataIndex: 'hanBaoHanh',
+            key: 'hanBaoHanh',
+            render: (value) => {
+                if (!value) return '—';
+                const expired = dayjs(value).isBefore(dayjs(), 'day');
+                return (
+                    <Tag color={expired ? 'red' : 'orange'}>
+                        {dayjs(value).format('DD/MM/YYYY')}
+                    </Tag>
+                );
+            },
+        },
+    ];
+
+    const statCards = [
+        {
+            label: 'Tổng thiết bị',
+            value: stats.total,
+            icon: <DatabaseOutlined />,
+            className: 'stat-blue',
+            note: 'Tổng thiết bị trong hệ thống',
+        },
+        {
+            label: 'Thiết bị trong kho',
+            value: stats.inStock,
+            icon: <InboxOutlined />,
+            className: 'stat-green',
+            note: 'Sẵn sàng cấp phát',
+        },
+        {
+            label: 'Đã cấp phát',
+            value: stats.issued,
+            icon: <SendOutlined />,
+            className: 'stat-purple',
+            note: 'Đang được sử dụng',
+        },
+        {
+            label: 'Cảnh báo bảo hành',
+            value: stats.warning,
+            icon: <WarningOutlined />,
+            className: 'stat-orange',
+            note: 'Thiết bị cần theo dõi',
+        },
+    ];
+
+    return (
+        <div className="dashboard-page">
+            <div className="dashboard-toolbar">
+                <div>
+                    <div className="dashboard-eyebrow">INVENTORY ANALYTICS</div>
+                    <div className="dashboard-subtitle">
+                        Theo dõi tình trạng và hiệu suất quản lý kho thiết bị
                     </div>
-                  )}
                 </div>
-              </Card>
-            </motion.div>
-          </Col>
+                <div className="dashboard-updated">
+                    <CalendarOutlined />
+                    <span>{dayjs().format('DD/MM/YYYY')}</span>
+                </div>
+            </div>
 
-          <Col xs={24} xl={14}>
-            <motion.div
-              initial={{ opacity: 0, x: 15 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.5 }}
-              style={{ height: '100%' }}
-            >
-              <Card
-                title={
-                  <span style={{ fontWeight: 700, color: '#26364b' }}>
-                    <WarningOutlined
-                      style={{ color: '#f59e0b', marginRight: 9 }}
-                    />
-                    Theo dõi hạn bảo hành
-                  </span>
-                }
-                extra={
-                  <Tag color="orange" style={{ borderRadius: 6 }}>
-                    30 ngày tới
-                  </Tag>
-                }
-                bordered={false}
-                style={panelStyle}
-              >
-                <Table
-                  columns={warningColumns}
-                  dataSource={warnings}
-                  rowKey="id"
-                  pagination={{
-                    pageSize: 5,
-                    size: 'small',
-                    showSizeChanger: false
-                  }}
-                  size="middle"
-                  locale={{
-                    emptyText: 'Không có thiết bị cần cảnh báo bảo hành'
-                  }}
-                  scroll={{ x: 450 }}
+            {loadError && (
+                <Alert
+                    type="warning"
+                    showIcon
+                    message={loadError}
+                    className="dashboard-alert"
                 />
-              </Card>
-            </motion.div>
-          </Col>
-        </Row>
+            )}
 
-        {/* DEVICE TYPE STATISTICS */}
-        <Row gutter={[18, 18]} style={{ marginTop: 22 }}>
-          <Col span={24}>
-            <motion.div
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2, duration: 0.5 }}
-            >
-              <Card
-                title={
-                  <span style={{ fontWeight: 700, color: '#26364b' }}>
-                    <DatabaseOutlined
-                      style={{ color: '#1677ff', marginRight: 9 }}
-                    />
-                    Thống kê số lượng theo loại thiết bị
-                  </span>
-                }
-                bordered={false}
-                style={panelStyle}
-              >
-                <div style={{ height: 320 }}>
-                  {barData.length > 0 ? (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart
-                        data={barData}
-                        margin={{
-                          top: 15,
-                          right: 20,
-                          left: 0,
-                          bottom: 10
-                        }}
-                      >
-                        <CartesianGrid
-                          strokeDasharray="3 3"
-                          vertical={false}
-                          stroke="#edf1f7"
-                        />
+            <Row gutter={[16, 16]} className="dashboard-stats">
+                {statCards.map((item, index) => (
+                    <Col xs={24} sm={12} xl={6} key={item.label}>
+                        <Card
+                            bordered={false}
+                            className={`dashboard-stat-card ${item.className}`}
+                            style={{ '--stagger': index }}
+                        >
+                            <div className="dashboard-stat-top">
+                                <span className="dashboard-stat-label">{item.label}</span>
+                                <span className="dashboard-stat-icon">{item.icon}</span>
+                            </div>
+                            {loading ? (
+                                <Skeleton active title={false} paragraph={{ rows: 1 }} />
+                            ) : (
+                                <div className="dashboard-stat-value">
+                                    {formatNumber(item.value)}
+                                </div>
+                            )}
+                            <div className="dashboard-stat-note">{item.note}</div>
+                        </Card>
+                    </Col>
+                ))}
+            </Row>
 
-                        <XAxis
-                          dataKey="name"
-                          axisLine={false}
-                          tickLine={false}
-                          tick={{
-                            fill: '#64748b',
-                            fontSize: 12
-                          }}
-                        />
-
-                        <YAxis
-                          allowDecimals={false}
-                          axisLine={false}
-                          tickLine={false}
-                          tick={{
-                            fill: '#94a3b8',
-                            fontSize: 12
-                          }}
-                        />
-
-                        <Tooltip
-                          cursor={{ fill: '#f1f5f9' }}
-                          contentStyle={{
-                            borderRadius: 8,
-                            border: 'none',
-                            boxShadow: '0 4px 15px rgba(0,0,0,0.1)'
-                          }}
-                        />
-
-                        <Bar
-                          dataKey="count"
-                          name="Số lượng thiết bị"
-                          fill="#1677ff"
-                          radius={[7, 7, 0, 0]}
-                          barSize={48}
-                          animationDuration={1200}
-                        />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  ) : (
-                    <div
-                      style={{
-                        height: '100%',
-                        display: 'flex',
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                        color: '#94a3b8'
-                      }}
+            <Row gutter={[16, 16]} className="dashboard-charts">
+                <Col xs={24} xl={10}>
+                    <Card
+                        bordered={false}
+                        className="dashboard-panel dashboard-chart-card"
+                        title={
+                            <div className="dashboard-panel-heading">
+                                <div>
+                                    <div className="dashboard-panel-title">Cơ cấu thiết bị</div>
+                                    <div className="dashboard-panel-description">
+                                        Phân bổ theo trạng thái hiện tại
+                                    </div>
+                                </div>
+                                <Tooltip title="Dữ liệu lấy từ danh sách thiết bị">
+                                    <AppstoreOutlined className="dashboard-panel-icon" />
+                                </Tooltip>
+                            </div>
+                        }
                     >
-                      Chưa có dữ liệu thống kê
-                    </div>
-                  )}
-                </div>
-              </Card>
-            </motion.div>
-          </Col>
-        </Row>
+                        {loading ? (
+                            <Skeleton active paragraph={{ rows: 5 }} />
+                        ) : pieData.length ? (
+                            <div className="dashboard-pie-layout">
+                                <div className="dashboard-pie-visual">
+                                    <ResponsiveContainer width="100%" height={235}>
+                                        <PieChart>
+                                            <Pie
+                                                data={pieData}
+                                                dataKey="value"
+                                                nameKey="name"
+                                                cx="50%"
+                                                cy="50%"
+                                                innerRadius={66}
+                                                outerRadius={94}
+                                                paddingAngle={4}
+                                                stroke="none"
+                                                isAnimationActive
+                                                animationBegin={100}
+                                                animationDuration={950}
+                                                animationEasing="ease-out"
+                                            >
+                                                {pieData.map((entry, index) => (
+                                                    <Cell
+                                                        key={entry.name}
+                                                        fill={COLORS[index % COLORS.length]}
+                                                    />
+                                                ))}
+                                            </Pie>
+                                            <ChartTooltip
+                                                formatter={(value) => [formatNumber(value), 'Thiết bị']}
+                                            />
+                                        </PieChart>
+                                    </ResponsiveContainer>
+                                    <div className="dashboard-pie-center">
+                                        <strong>{formatNumber(stats.total)}</strong>
+                                        <span>Tổng thiết bị</span>
+                                    </div>
+                                </div>
+                                <div className="dashboard-legend">
+                                    {pieData.map((item, index) => (
+                                        <div className="dashboard-legend-item" key={item.name}>
+                                            <span
+                                                className="dashboard-legend-dot"
+                                                style={{ background: COLORS[index % COLORS.length] }}
+                                            />
+                                            <span>{item.name}</span>
+                                            <strong>{formatNumber(item.value)}</strong>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        ) : (
+                            <Empty description="Chưa có dữ liệu thiết bị" />
+                        )}
+                    </Card>
+                </Col>
 
-        {/* FOOTER INFORMATION */}
-        <div
-          style={{
-            textAlign: 'center',
-            padding: '22px 0 5px',
-            color: '#94a3b8',
-            fontSize: 12
-          }}
-        >
-          VNPT INVENTORY - Hệ thống quản lý kho thiết bị mạng
+                <Col xs={24} xl={14}>
+                    <Card
+                        bordered={false}
+                        className="dashboard-panel dashboard-chart-card"
+                        title={
+                            <div className="dashboard-panel-heading">
+                                <div>
+                                    <div className="dashboard-panel-title">Thiết bị theo thương hiệu</div>
+                                    <div className="dashboard-panel-description">
+                                        Nhóm thương hiệu có số lượng thiết bị nhiều nhất
+                                    </div>
+                                </div>
+                                <AppstoreOutlined className="dashboard-panel-icon" />
+                            </div>
+                        }
+                    >
+                        {loading ? (
+                            <Skeleton active paragraph={{ rows: 5 }} />
+                        ) : brandData.length ? (
+                            <ResponsiveContainer width="100%" height={260}>
+                                <BarChart
+                                    data={brandData}
+                                    margin={{ top: 12, right: 12, left: -18, bottom: 4 }}
+                                    barCategoryGap="30%"
+                                >
+                                    <CartesianGrid stroke="#eaf0f7" vertical={false} />
+                                    <XAxis
+                                        dataKey="name"
+                                        axisLine={false}
+                                        tickLine={false}
+                                        tick={{ fill: '#7b8ba3', fontSize: 11 }}
+                                    />
+                                    <YAxis
+                                        allowDecimals={false}
+                                        axisLine={false}
+                                        tickLine={false}
+                                        tick={{ fill: '#7b8ba3', fontSize: 11 }}
+                                    />
+                                    <ChartTooltip
+                                        cursor={{ fill: '#eff5ff' }}
+                                        formatter={(value) => [formatNumber(value), 'Số thiết bị']}
+                                    />
+                                    <Bar
+                                        dataKey="total"
+                                        name="Thiết bị"
+                                        fill="#1677ff"
+                                        radius={[7, 7, 0, 0]}
+                                        maxBarSize={46}
+                                        isAnimationActive
+                                        animationBegin={150}
+                                        animationDuration={850}
+                                        animationEasing="ease-out"
+                                    />
+                                </BarChart>
+                            </ResponsiveContainer>
+                        ) : (
+                            <Empty description="Chưa có dữ liệu thương hiệu" />
+                        )}
+                    </Card>
+                </Col>
+            </Row>
+
+            <Card
+                bordered={false}
+                className="dashboard-panel dashboard-warning-panel"
+                title={
+                    <div className="dashboard-panel-heading">
+                        <div>
+                            <div className="dashboard-panel-title">Theo dõi bảo hành</div>
+                            <div className="dashboard-panel-description">
+                                Danh sách thiết bị cần chú ý về thời hạn bảo hành
+                            </div>
+                        </div>
+                        <Tag color="orange">{formatNumber(stats.warning)} thiết bị</Tag>
+                    </div>
+                }
+            >
+                <Table
+                    columns={warningColumns}
+                    dataSource={warnings}
+                    rowKey={(record, index) => record.id || record.maThietBi || index}
+                    loading={loading}
+                    pagination={{ pageSize: 5, showSizeChanger: false }}
+                    locale={{ emptyText: <Empty description="Không có thiết bị cần cảnh báo" /> }}
+                    scroll={{ x: 520 }}
+                    size="middle"
+                />
+            </Card>
         </div>
-      </Spin>
-    </div>
-  );
+    );
 };
 
 export default Dashboard;
