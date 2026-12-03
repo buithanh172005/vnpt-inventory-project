@@ -532,3 +532,270 @@ html, body, #root {
     width: 100%;
   }
 }
+
+/* ================= LOGIN SCREEN (2-COLUMN ENTERPRISE DESIGN) ================= */
+.vnpt-login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 20px;
+  background:
+    radial-gradient(circle at 18% 20%, rgba(22, 119, 255, 0.14), transparent 38%),
+    radial-gradient(circle at 85% 82%, rgba(14, 165, 233, 0.12), transparent 36%),
+    linear-gradient(135deg, #eef4fb 0%, #f8fbff 55%, #e8f0fa 100%);
+}
+
+.vnpt-login-container {
+  width: 100%;
+  max-width: 1040px;
+}
+
+.vnpt-login-shell {
+  display: grid;
+  grid-template-columns: 1.28fr 0.92fr;
+  gap: 28px;
+  align-items: stretch;
+}
+
+.vnpt-login-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  padding: 38px 36px 30px;
+  background: linear-gradient(145deg, #07338c 0%, #052366 52%, #031542 100%);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 24px 60px rgba(6, 35, 96, 0.25);
+}
+
+.vnpt-hero-bg-glow {
+  position: absolute;
+  top: -80px;
+  left: -60px;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(56, 152, 255, 0.42), transparent 70%);
+  pointer-events: none;
+}
+
+.vnpt-hero-wave {
+  position: absolute;
+  right: -90px;
+  bottom: -110px;
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(15, 23, 42, 0.45), transparent 68%);
+  pointer-events: none;
+}
+
+.vnpt-hero-brand {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.vnpt-hero-logo-mark {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(56, 189, 248, 0.35);
+}
+
+.vnpt-hero-copy {
+  position: relative;
+  z-index: 2;
+  margin-top: 22px;
+}
+
+.vnpt-hero-copy h1 {
+  margin: 0;
+  font-size: clamp(28px, 3vw, 38px);
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  color: #dbeafe;
+  line-height: 1.2;
+}
+
+.vnpt-hero-subtitle {
+  margin: 10px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: #ffffff;
+  line-height: 1.45;
+}
+
+.vnpt-hero-illustration {
+  position: relative;
+  z-index: 2;
+  margin: 10px auto;
+  width: 100%;
+  max-width: 390px;
+}
+
+.vnpt-hero-illustration svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.vnpt-hero-footer {
+  position: relative;
+  z-index: 2;
+  font-size: 13.5px;
+  color: #bfdbfe;
+  font-weight: 500;
+}
+
+.vnpt-login-right {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.vnpt-login-card {
+  background: #ffffff;
+  border-radius: 22px;
+  padding: 36px 32px 28px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 20px 50px rgba(15, 35, 66, 0.08);
+}
+
+.vnpt-login-card-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #0b3b8c;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  margin-bottom: 18px;
+}
+
+.vnpt-login-card-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #1677ff 0%, #0958d9 100%);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+}
+
+.vnpt-login-heading {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.vnpt-login-heading h2 {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.vnpt-login-heading p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.vnpt-login-card .ant-input-affix-wrapper {
+  height: 46px;
+  border-radius: 11px !important;
+  background: #f8fafc;
+  border-color: #dbe3ee;
+}
+
+.vnpt-login-card .ant-input-affix-wrapper:hover,
+.vnpt-login-card .ant-input-affix-wrapper-focused {
+  background: #ffffff;
+  border-color: #1677ff !important;
+}
+
+.vnpt-login-submit {
+  height: 46px !important;
+  border-radius: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.6px;
+  margin-top: 6px;
+  background: linear-gradient(180deg, #0f56c3 0%, #07398f 100%) !important;
+  border: none !important;
+  box-shadow: 0 10px 24px rgba(11, 69, 165, 0.28) !important;
+}
+
+.vnpt-login-submit:hover {
+  background: linear-gradient(180deg, #1668dc 0%, #0944a8 100%) !important;
+}
+
+.vnpt-login-security {
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.vnpt-login-security .anticon {
+  color: #16a34a;
+  font-size: 15px;
+}
+
+.vnpt-login-footer {
+  text-align: center;
+  margin-top: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+/* Global polish for inner Ant Design Cards & Tables */
+.vnpt-content-panel .ant-card {
+  border-radius: 14px !important;
+  border: 1px solid #e3eaf2 !important;
+  box-shadow: 0 2px 10px rgba(15, 35, 66, 0.03) !important;
+}
+
+.vnpt-content-panel .ant-table-thead > tr > th {
+  background: #f8fafd !important;
+  color: #475569 !important;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.35px;
+}
+
+@media (max-width: 860px) {
+  .vnpt-login-shell {
+    grid-template-columns: 1fr;
+    max-width: 460px;
+    margin: 0 auto;
+  }
+  .vnpt-login-hero {
+    padding: 26px 24px;
+  }
+  .vnpt-hero-illustration {
+    max-width: 260px;
+  }
+}
