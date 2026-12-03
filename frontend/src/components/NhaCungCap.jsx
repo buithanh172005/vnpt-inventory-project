@@ -11,6 +11,7 @@ import axiosClient from '../api/axiosClient';
 
 const NhaCungCap = () => {
   const [data, setData] = useState([]);
+  const isAdmin = JSON.parse(localStorage.getItem('vnpt_user') || '{}').vaiTro === 'ADMIN';
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -80,7 +81,7 @@ const NhaCungCap = () => {
       render: value => value || '—' },
     {
       title: 'Thao tác', key: 'action', width: 150,
-      render: (_, record) => (
+      render: (_, record) => isAdmin ? (
         <Space>
           <Button icon={<EditOutlined />} size="small" onClick={() => openEdit(record)}>Sửa</Button>
           <Popconfirm title="Bạn chắc chắn muốn xóa nhà cung cấp này?"
@@ -89,7 +90,7 @@ const NhaCungCap = () => {
             <Button danger icon={<DeleteOutlined />} size="small" />
           </Popconfirm>
         </Space>
-      )
+      ) : '—'
     }
   ];
 
@@ -102,7 +103,7 @@ const NhaCungCap = () => {
         </div>
         <Space>
           <Button icon={<ReloadOutlined />} onClick={fetchData}>Làm mới</Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>Thêm nhà cung cấp</Button>
+          {isAdmin && <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>Thêm nhà cung cấp</Button>}
         </Space>
       </div>
 
@@ -123,7 +124,7 @@ const NhaCungCap = () => {
           pagination={{ pageSize: 10, showTotal: total => `Tổng ${total} nhà cung cấp` }} />
       </Card>
 
-      <Modal title={editing ? 'Cập nhật nhà cung cấp' : 'Thêm nhà cung cấp'}
+      {isAdmin && <Modal title={editing ? 'Cập nhật nhà cung cấp' : 'Thêm nhà cung cấp'}
         open={open} onCancel={() => setOpen(false)}
         onOk={() => form.submit()} okText={editing ? 'Lưu thay đổi' : 'Thêm mới'}
         destroyOnHidden>
@@ -143,7 +144,7 @@ const NhaCungCap = () => {
             <Input.TextArea rows={3} />
           </Form.Item>
         </Form>
-      </Modal>
+      </Modal>}
     </div>
   );
 };

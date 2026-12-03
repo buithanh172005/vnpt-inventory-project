@@ -23,6 +23,7 @@ const statusTag = (status) => {
 
 const ThietBiList = () => {
   const [data, setData] = useState([]);
+  const canManage = ['ADMIN', 'WAREHOUSE'].includes(JSON.parse(localStorage.getItem('vnpt_user') || '{}').vaiTro);
   const [suppliers, setSuppliers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [keyword, setKeyword] = useState('');
@@ -139,34 +140,6 @@ const ThietBiList = () => {
     }
   };
 
-  const handleExport = async (values) => {
-    try {
-      await axiosClient.put('/thiet-bi/' + selectedRecord.id + '/trang-thai', {
-        trangThai: 'DA_CAP_PHAT',
-        nguoiDangGiu: values.nguoiNhan + ' (' + values.boPhan + ')',
-        mucDich: values.mucDich || ''
-      });
-      message.success('Đã cập nhật trạng thái cấp phát.');
-      setExportOpen(false);
-      exportForm.resetFields();
-      await fetchData();
-    } catch {
-      message.error('Xuất kho thất bại.');
-    }
-  };
-
-  const handleReturn = async (record) => {
-    try {
-      await axiosClient.put('/thiet-bi/' + record.id + '/trang-thai', {
-        trangThai: 'TRONG_KHO',
-        nguoiDangGiu: null
-      });
-      message.success('Đã thu hồi thiết bị về kho.');
-      await fetchData();
-    } catch {
-      message.error('Thu hồi thất bại.');
-    }
-  };
 
   const showHistory = async (record) => {
     setSelectedRecord(record);
@@ -195,26 +168,11 @@ const ThietBiList = () => {
     { title: 'Người đang giữ', dataIndex: 'nguoiDangGiu', key: 'nguoiDangGiu', width: 160,
       render: value => value || '—' },
     {
-      title: 'Thao tác', key: 'actions', fixed: 'right', width: 190,
+      title: 'Thao tác', key: 'actions', fixed: 'right', width: 110,
       render: (_, record) => (
         <Space size={4}>
-          <Tooltip title="Sửa thông tin">
-            <Button size="small" icon={<EditOutlined />} onClick={() => openEdit(record)} />
-          </Tooltip>
-          {record.trangThai === 'TRONG_KHO' ? (
-            <Button type="primary" size="small" icon={<ExportOutlined />}
-              onClick={() => { setSelectedRecord(record); setExportOpen(true); }}>
-              Xuất
-            </Button>
-          ) : (
-            <Popconfirm title="Thu hồi thiết bị này về kho?"
-              onConfirm={() => handleReturn(record)} okText="Thu hồi" cancelText="Hủy">
-              <Button danger size="small" icon={<RollbackOutlined />}>Thu hồi</Button>
-            </Popconfirm>
-          )}
-          <Tooltip title="Lịch sử">
-            <Button size="small" icon={<EyeOutlined />} onClick={() => showHistory(record)} />
-          </Tooltip>
+          {canManage && <Tooltip title="Sửa thông tin"><Button size="small" icon={<EditOutlined />} onClick={() => openEdit(record)} /></Tooltip>}
+          <Tooltip title="Lịch sử"><Button size="small" icon={<EyeOutlined />} onClick={() => showHistory(record)} /></Tooltip>
         </Space>
       )
     }
@@ -229,7 +187,7 @@ const ThietBiList = () => {
         </div>
         <Space wrap>
           <Button icon={<ReloadOutlined />} onClick={fetchData}>Làm mới</Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>Thêm thiết bị</Button>
+          {canManage && <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>Thêm thiết bị</Button>}
         </Space>
       </div>
 
@@ -328,26 +286,6 @@ const ThietBiList = () => {
         </Form>
       </Modal>
 
-      <Modal title={'Cấp phát thiết bị: ' + (selectedRecord?.tenThietBi || '')}
-        open={exportOpen} onCancel={() => setExportOpen(false)}
-        onOk={() => exportForm.submit()} okText="Xác nhận cấp phát">
-        <Form form={exportForm} layout="vertical" onFinish={handleExport}>
-          <Form.Item name="nguoiNhan" label="Người nhận"
-            rules={[{ required: true, message: 'Nhập tên người nhận' }]}>
-            <Input />
-          </Form.Item>
-          <Form.Item name="boPhan" label="Bộ phận"
-            rules={[{ required: true, message: 'Chọn bộ phận' }]}>
-            <Select options={[
-              { value: 'Trung tâm Viễn thông 1', label: 'Trung tâm Viễn thông 1' },
-              { value: 'Trung tâm Viễn thông 2', label: 'Trung tâm Viễn thông 2' },
-              { value: 'Phòng Kỹ thuật', label: 'Phòng Kỹ thuật' },
-              { value: 'Đội Ứng cứu', label: 'Đội Ứng cứu' }
-            ]} />
-          </Form.Item>
-          <Form.Item name="mucDich" label="Mục đích cấp phát"><Input /></Form.Item>
-        </Form>
-      </Modal>
 
       <Modal title={'Lịch sử giao dịch: ' + (selectedRecord?.tenThietBi || '')}
         open={historyOpen} onCancel={() => setHistoryOpen(false)} footer={null} width={650}>

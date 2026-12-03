@@ -1,0 +1,21 @@
+﻿.env
+.env.*
+!.env.example
+**/application.properties
+**/application-*.properties
+
+**/target/
+*.class
+*.jar
+
+**/node_modules/
+**/dist/
+
+backup-*/
+backup-dot-*/
+
+*.log
+
+# Bao cao kiem tra noi bo
+BAO-CAO-KIEM-TRA.txt
+BAO-CAO-KIEM-TRA-CHUYEN-SAU.txt

@@ -89,34 +89,8 @@ public class ThietBiController {
 
     @PutMapping("/{id}/trang-thai")
     public ThietBi updateStatus(@PathVariable Long id, @RequestBody Map<String, String> updateData) {
-        ThietBi tb = repository.findById(id)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy thiết bị"));
-
-        String trangThai = updateData.get("trangThai");
-        if (!"TRONG_KHO".equals(trangThai) && !"DA_CAP_PHAT".equals(trangThai)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trạng thái không hợp lệ");
-        }
-
-        String nguoiDangGiu = updateData.get("nguoiDangGiu");
-        String mucDich = updateData.get("mucDich");
-
-        if ("DA_CAP_PHAT".equals(trangThai)
-            && (nguoiDangGiu == null || nguoiDangGiu.isBlank())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cần có người nhận thiết bị");
-        }
-
-        tb.setTrangThai(trangThai);
-        tb.setNguoiDangGiu(nguoiDangGiu);
-        ThietBi saved = repository.save(tb);
-
-        String action = "TRONG_KHO".equals(trangThai) ? "THU_HOI" : "XUAT_KHO";
-        String note = "XUAT_KHO".equals(action)
-            ? "Cấp phát cho: " + nguoiDangGiu
-                + (mucDich != null && !mucDich.isBlank() ? " | Mục đích: " + mucDich : "")
-            : "Thu hồi về kho";
-
-        saveHistory(saved.getId(), action, nguoiDangGiu, note);
-        return saved;
+        throw new ResponseStatusException(HttpStatus.CONFLICT,
+            "Không được đổi trạng thái trực tiếp. Hãy lập phiếu xuất hoặc phiếu thu hồi.");
     }
 
     @GetMapping("/{id}/lich-su")

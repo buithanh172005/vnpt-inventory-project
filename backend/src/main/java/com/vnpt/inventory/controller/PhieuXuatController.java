@@ -25,6 +25,13 @@ public class PhieuXuatController {
         return phieuRepo.findAll();
     }
 
+    @GetMapping("/{id}")
+    public java.util.Map<String,Object> getDetail(@PathVariable Long id) {
+        PhieuXuat p = phieuRepo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy phiếu xuất"));
+        List<ThietBi> devices = chiTietRepo.findByPhieuXuatId(id).stream().map(d -> thietBiRepo.findById(d.getThietBiId()).orElse(null)).filter(java.util.Objects::nonNull).toList();
+        return java.util.Map.of("phieu", p, "thietBi", devices);
+    }
+
     @Transactional
     @PostMapping
     public PhieuXuat create(@RequestBody PhieuXuat input) {
@@ -50,7 +57,7 @@ public class PhieuXuatController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Danh sách thiết bị bị trùng hoặc không hợp lệ");
         }
 
-        List<ThietBi> devices = thietBiRepo.findAllById(ids);
+        List<ThietBi> devices = thietBiRepo.findAllByIdForUpdate(ids);
         if (devices.size() != ids.size()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Có thiết bị không tồn tại");
         }

@@ -3,7 +3,7 @@ import { Layout, Menu, ConfigProvider, Button, Avatar, Tooltip } from 'antd';
 import {
   DashboardOutlined, DatabaseOutlined, LogoutOutlined, ShopOutlined,
   FileAddOutlined, MenuFoldOutlined, MenuUnfoldOutlined, UserOutlined,
-  AppstoreOutlined, ExportOutlined, HistoryOutlined
+  AppstoreOutlined, ExportOutlined, HistoryOutlined, TeamOutlined, BarChartOutlined, RollbackOutlined
 } from '@ant-design/icons';
 import viVN from 'antd/locale/vi_VN';
 
@@ -13,6 +13,10 @@ import NhaCungCap from './components/NhaCungCap';
 import PhieuNhap from './components/PhieuNhap';
 import PhieuXuat from './components/PhieuXuat';
 import LichSuGiaoDich from './components/LichSuGiaoDich';
+import PhieuThuHoi from './components/PhieuThuHoi';
+import BaoCao from './components/BaoCao';
+import QuanLyTaiKhoan from './components/QuanLyTaiKhoan';
+import axiosClient from './api/axiosClient';
 import Login from './components/Login';
 import 'antd/dist/reset.css';
 
@@ -24,14 +28,20 @@ const pageTitles = {
   'phieu-nhap': 'Quản lý phiếu nhập kho',
   'phieu-xuat': 'Quản lý phiếu xuất kho',
   'lich-su': 'Lịch sử giao dịch',
-  'nha-cung-cap': 'Quản lý nhà cung cấp'
+  'nha-cung-cap': 'Quản lý nhà cung cấp',
+  'phieu-thu-hoi': 'Quản lý phiếu thu hồi',
+  'bao-cao': 'Báo cáo và bảo hành',
+  'tai-khoan': 'Quản lý tài khoản'
 };
 
 function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [user, setUser] = useState(() => { try { return JSON.parse(localStorage.getItem('vnpt_user') || 'null'); } catch { return null; } });
+  const isLoggedIn = !!localStorage.getItem('vnpt_access_token') && !!user;
   const [selectedMenu, setSelectedMenu] = useState('dashboard');
   const [collapsed, setCollapsed] = useState(false);
 
+  const role = user?.vaiTro;
+  const roleLabel = ({ ADMIN: 'Quản trị viên', WAREHOUSE: 'Thủ kho', TECHNICIAN: 'Nhân viên kỹ thuật' })[role] || 'VNPT INVENTORY';
   const menuItems = [
     {
       type: 'group',
@@ -43,8 +53,11 @@ function App() {
       label: 'QUẢN LÝ KHO',
       children: [
         { key: 'thiet-bi', icon: <DatabaseOutlined />, label: 'Danh sách thiết bị' },
-        { key: 'phieu-nhap', icon: <FileAddOutlined />, label: 'Phiếu nhập kho' },
-        { key: 'phieu-xuat', icon: <ExportOutlined />, label: 'Phiếu xuất kho' },
+        ...(role === 'TECHNICIAN' ? [] : [
+          { key: 'phieu-nhap', icon: <FileAddOutlined />, label: 'Phiếu nhập kho' },
+          { key: 'phieu-xuat', icon: <ExportOutlined />, label: 'Phiếu xuất kho' },
+          { key: 'phieu-thu-hoi', icon: <RollbackOutlined />, label: 'Phiếu thu hồi' }
+        ]),
         { key: 'lich-su', icon: <HistoryOutlined />, label: 'Lịch sử giao dịch' }
       ]
     },
@@ -52,17 +65,24 @@ function App() {
       type: 'group',
       label: 'DANH MỤC',
       children: [{ key: 'nha-cung-cap', icon: <ShopOutlined />, label: 'Nhà cung cấp' }]
+    },
+    { type: 'group', label: 'BÁO CÁO & HỆ THỐNG', children: [
+      { key: 'bao-cao', icon: <BarChartOutlined />, label: 'Báo cáo & bảo hành' },
+      ...(role === 'ADMIN' ? [{ key: 'tai-khoan', icon: <TeamOutlined />, label: 'Tài khoản & phân quyền' }] : [])
+    ]
     }
   ];
 
+  React.useEffect(() => { if (localStorage.getItem('vnpt_access_token')) axiosClient.get('/auth/me').then(r => { setUser(r.data); localStorage.setItem('vnpt_user', JSON.stringify(r.data)); }).catch(() => { localStorage.removeItem('vnpt_access_token'); localStorage.removeItem('vnpt_user'); setUser(null); }); }, []);
+
   const handleLogout = () => {
-    setIsLoggedIn(false);
+    localStorage.removeItem('vnpt_access_token'); localStorage.removeItem('vnpt_user'); setUser(null);
     setSelectedMenu('dashboard');
   };
 
   if (!isLoggedIn) {
     return <ConfigProvider locale={viVN}>
-      <Login onLoginSuccess={() => setIsLoggedIn(true)} />
+      <Login onLoginSuccess={u => setUser(u)} />
     </ConfigProvider>;
   }
 
@@ -129,8 +149,8 @@ function App() {
             <div className="vnpt-user-info">
               <Avatar icon={<UserOutlined/>} className="vnpt-user-avatar"/>
               <div className="vnpt-user-text">
-                <div className="vnpt-user-name">Tài khoản quản trị</div>
-                <div className="vnpt-user-role">VNPT INVENTORY</div>
+                <div className="vnpt-user-name">{user?.tenDangNhap || 'Tài khoản'}</div>
+                <div className="vnpt-user-role">{roleLabel}</div>
               </div>
             </div>
             <Tooltip title="Đăng xuất">
@@ -153,6 +173,9 @@ function App() {
             {selectedMenu === 'phieu-nhap' && <PhieuNhap/>}
             {selectedMenu === 'phieu-xuat' && <PhieuXuat/>}
             {selectedMenu === 'lich-su' && <LichSuGiaoDich/>}
+            {selectedMenu === 'phieu-thu-hoi' && <PhieuThuHoi/>}
+            {selectedMenu === 'bao-cao' && <BaoCao/>}
+            {selectedMenu === 'tai-khoan' && role === 'ADMIN' && <QuanLyTaiKhoan/>}
             {selectedMenu === 'nha-cung-cap' && <NhaCungCap/>}
           </div>
           <footer className="vnpt-page-footer">

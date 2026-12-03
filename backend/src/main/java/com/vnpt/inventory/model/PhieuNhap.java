@@ -17,7 +17,9 @@ public class PhieuNhap {
     @Column(name = "ngay_tao") private LocalDateTime ngayTao = LocalDateTime.now();
 
     @Transient
-    private List<Long> danhSachThietBiId; // Dùng để hứng mảng ID từ Frontend gửi lên
+    private List<Long> danhSachThietBiId;
+    @Transient
+    private List<ThietBi> danhSachThietBiMoi; // Dùng để hứng mảng ID từ Frontend gửi lên
 
     // Getters and Setters
     public Long getId() { return id; }
@@ -36,4 +38,6 @@ public class PhieuNhap {
     public void setNgayTao(LocalDateTime ngayTao) { this.ngayTao = ngayTao; }
     public List<Long> getDanhSachThietBiId() { return danhSachThietBiId; }
     public void setDanhSachThietBiId(List<Long> danhSachThietBiId) { this.danhSachThietBiId = danhSachThietBiId; }
+    public List<ThietBi> getDanhSachThietBiMoi() { return danhSachThietBiMoi; }
+    public void setDanhSachThietBiMoi(List<ThietBi> danhSachThietBiMoi) { this.danhSachThietBiMoi = danhSachThietBiMoi; }
 }
