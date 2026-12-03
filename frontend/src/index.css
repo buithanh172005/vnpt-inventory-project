@@ -1,15 +1,12 @@
-﻿@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap');
-
-:root {
-  --vnpt-blue: #1677ff;
-  --vnpt-blue-dark: #0958d9;
+﻿:root {
+  --vnpt-blue: #0066cc;
   --vnpt-navy: #0b1f3a;
-  --vnpt-navy-2: #102b4e;
-  --vnpt-bg: #f4f7fb;
+  --vnpt-navy-2: #102a4e;
+  --vnpt-bg: #f3f6fa;
   --vnpt-surface: #ffffff;
-  --vnpt-text: #162840;
-  --vnpt-muted: #6b7e96;
-  --vnpt-border: #e3eaf2;
+  --vnpt-text: #1e293b;
+  --vnpt-muted: #64748b;
+  --vnpt-border: #e2e8f0;
 }
 
 * {
@@ -19,10 +16,33 @@
 html, body, #root {
   height: 100%;
   margin: 0;
-  font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-weight: 400;
   background: var(--vnpt-bg);
   color: var(--vnpt-text);
   -webkit-font-smoothing: antialiased;
+}
+
+body, .ant-layout, .ant-table, .ant-card, .ant-btn, .ant-input, .ant-select, .ant-menu, .ant-modal, .ant-tag {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+}
+
+.vnpt-mono-code,
+.vnpt-mono-serial {
+  font-family: 'JetBrains Mono', monospace !important;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.vnpt-mono-code {
+  color: #0066cc;
+}
+
+.vnpt-mono-serial {
+  color: #334155;
+  background: #f1f5f9;
+  padding: 2px 7px;
+  border-radius: 6px;
 }
 
 .vnpt-app-layout {
@@ -32,7 +52,7 @@ html, body, #root {
 /* Sidebar */
 .vnpt-sidebar {
   background: linear-gradient(180deg, var(--vnpt-navy) 0%, var(--vnpt-navy-2) 100%) !important;
-  box-shadow: 4px 0 20px rgba(11, 31, 58, 0.08);
+  box-shadow: 2px 0 12px rgba(11, 31, 58, 0.06);
 }
 
 .vnpt-sidebar .ant-layout-sider-children {
@@ -45,131 +65,106 @@ html, body, #root {
 .vnpt-brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 11px;
   padding: 18px 18px 14px;
-  min-height: 72px;
 }
 
 .vnpt-brand-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #1677ff 0%, #3898ff 100%);
-  color: #fff;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: #0066cc;
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  font-size: 17px;
   flex-shrink: 0;
-  box-shadow: 0 6px 14px rgba(22, 119, 255, 0.35);
 }
 
 .vnpt-brand-name {
   color: #ffffff;
   font-size: 16px;
-  font-weight: 800;
-  letter-spacing: 0.6px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
   line-height: 1.2;
 }
 
 .vnpt-brand-subtitle {
-  color: #8fb4e6;
+  color: #93c5fd;
   font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1.4px;
+  font-weight: 600;
+  letter-spacing: 1.3px;
   margin-top: 2px;
-}
-
-.vnpt-menu-caption {
-  padding: 12px 20px 6px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  color: #7d96b5;
-  text-transform: uppercase;
 }
 
 .vnpt-main-menu {
   background: transparent !important;
   border-inline-end: none !important;
   flex: 1;
-  padding: 0 8px;
+  padding: 4px 8px;
 }
 
 .vnpt-main-menu .ant-menu-item-group-title {
-  color: #7d96b5 !important;
-  font-size: 10px !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.9px;
-  padding: 14px 12px 6px !important;
+  color: #8fa6c4 !important;
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.7px;
+  padding: 14px 12px 5px !important;
 }
 
 .vnpt-main-menu .ant-menu-item {
-  height: 40px !important;
-  line-height: 40px !important;
-  margin: 3px 0 !important;
-  border-radius: 9px !important;
-  color: #cbd8e8 !important;
+  height: 38px !important;
+  line-height: 38px !important;
+  margin: 2px 0 !important;
+  border-radius: 8px !important;
+  color: #cbd5e1 !important;
   font-size: 13px;
   font-weight: 500;
 }
 
 .vnpt-main-menu .ant-menu-item:hover {
-  background: rgba(255, 255, 255, 0.08) !important;
+  background: rgba(255, 255, 255, 0.07) !important;
   color: #ffffff !important;
 }
 
 .vnpt-main-menu .ant-menu-item-selected {
-  background: linear-gradient(90deg, #1677ff 0%, #2b85ff 100%) !important;
+  background: #0066cc !important;
   color: #ffffff !important;
   font-weight: 600;
-  box-shadow: 0 4px 12px rgba(22, 119, 255, 0.3);
 }
 
 .vnpt-sidebar-footer {
   margin: 12px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: 9px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.vnpt-sidebar-footer-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: rgba(22, 119, 255, 0.2);
-  color: #69b1ff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
 }
 
 .vnpt-footer-title {
-  color: #eef4fb;
+  color: #f1f5f9;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .vnpt-footer-subtitle {
-  color: #8da5c4;
-  font-size: 10px;
+  color: #94a3b8;
+  font-size: 10.5px;
+  margin-top: 2px;
 }
 
-/* Header */
+/* Header: Fix line-height de chu 'admin' khong bi cat mep tren */
 .vnpt-header {
   height: 60px !important;
+  line-height: normal !important;
   padding: 0 24px !important;
   background: #ffffff !important;
   border-bottom: 1px solid var(--vnpt-border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 14px;
   position: sticky;
   top: 0;
   z-index: 20;
@@ -180,6 +175,8 @@ html, body, #root {
   display: flex;
   align-items: center;
   gap: 12px;
+  height: 100%;
+  line-height: normal;
 }
 
 .vnpt-breadcrumb {
@@ -187,6 +184,7 @@ html, body, #root {
   align-items: center;
   gap: 8px;
   font-size: 13px;
+  font-weight: 400;
   color: var(--vnpt-muted);
 }
 
@@ -195,148 +193,99 @@ html, body, #root {
   font-weight: 600;
 }
 
-.vnpt-system-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: #15803d;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-weight: 500;
-}
-
-.vnpt-status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #22c55e;
-}
-
 .vnpt-header-divider {
   width: 1px;
-  height: 24px;
+  height: 22px;
   background: var(--vnpt-border);
 }
 
 .vnpt-user-info {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
+  line-height: 1.25;
 }
 
 .vnpt-user-avatar {
-  background: #e6f4ff !important;
-  color: #1677ff !important;
+  background: #eff6ff !important;
+  color: #0066cc !important;
+}
+
+.vnpt-user-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.25;
 }
 
 .vnpt-user-name {
   font-size: 13px;
   font-weight: 600;
-  line-height: 1.2;
+  color: #0f172a;
+  line-height: 1.25;
 }
 
 .vnpt-user-role {
   font-size: 11px;
-  color: var(--vnpt-muted);
+  font-weight: 400;
+  color: #64748b;
+  line-height: 1.25;
+  margin-top: 2px;
+}
+
+/* An tieu de bao cao lap */
+.vnpt-page-heading,
+.vnpt-page-footer {
+  display: none !important;
 }
 
 /* Content */
 .vnpt-content {
-  padding: 24px 28px !important;
-  display: flex;
-  flex-direction: column;
-}
-
-.vnpt-page-heading {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 18px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--vnpt-border);
-}
-
-.vnpt-page-title {
-  font-size: 22px;
-  font-weight: 800;
-  color: var(--vnpt-navy);
-  letter-spacing: -0.3px;
-  line-height: 1.25;
-}
-
-.vnpt-page-description {
-  font-size: 13px;
-  color: var(--vnpt-muted);
-  margin-top: 4px;
-}
-
-.vnpt-content-panel {
-  flex: 1;
+  padding: 20px 24px !important;
 }
 
 .vnpt-surface-card {
   background: var(--vnpt-surface);
   border: 1px solid var(--vnpt-border) !important;
-  border-radius: 14px !important;
-  box-shadow: 0 2px 10px rgba(15, 35, 66, 0.03) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
 }
 
 .vnpt-toolbar-card {
-  margin-bottom: 16px;
+  margin-bottom: 14px;
+}
+
+.vnpt-toolbar-card .ant-card-body {
+  padding: 12px 16px;
 }
 
 .vnpt-table .ant-table-thead > tr > th {
-  background: #f8fafd !important;
+  background: #f8fafc !important;
   color: #475569 !important;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11.5px;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.4px;
   border-bottom: 1px solid var(--vnpt-border) !important;
 }
 
 .vnpt-table .ant-table-tbody > tr > td {
-  padding: 13px 16px !important;
-  font-size: 13.5px;
+  padding: 11px 14px !important;
+  font-size: 13px;
+  font-weight: 400;
   color: var(--vnpt-text);
-  border-bottom: 1px solid #f0f4f8 !important;
+  border-bottom: 1px solid #f1f5f9 !important;
 }
 
 .vnpt-table .ant-table-tbody > tr:hover > td {
-  background: #f5f9ff !important;
+  background: #f8fbff !important;
 }
 
-.vnpt-page-footer {
-  margin-top: 28px;
-  padding-top: 14px;
-  border-top: 1px solid var(--vnpt-border);
-  text-align: center;
-  font-size: 12px;
-  color: var(--vnpt-muted);
-}
-
-@media (max-width: 768px) {
-  .vnpt-header {
-    padding: 0 12px !important;
-  }
-  .vnpt-system-status,
-  .vnpt-user-text {
-    display: none;
-  }
-  .vnpt-content {
-    padding: 16px !important;
-  }
-}
-
-/* Dashboard layout refinements */
+/* Dashboard */
 .dashboard-page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
 }
 
 .dashboard-toolbar {
@@ -344,19 +293,20 @@ html, body, #root {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
 }
 
 .dashboard-eyebrow {
   font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 1.2px;
-  color: #1677ff;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: #0066cc;
 }
 
 .dashboard-subtitle {
   font-size: 13px;
-  color: #6b7e96;
+  color: var(--vnpt-muted);
+  font-weight: 400;
   margin-top: 2px;
 }
 
@@ -364,60 +314,60 @@ html, body, #root {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
-  border-radius: 9px;
+  padding: 5px 11px;
+  border-radius: 8px;
   background: #ffffff;
-  border: 1px solid #e3eaf2;
+  border: 1px solid var(--vnpt-border);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: #334155;
 }
 
 .dashboard-stat-card .ant-card-body {
-  padding: 18px 20px;
+  padding: 16px 18px;
 }
 
 .dashboard-stat-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 
 .dashboard-stat-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: #64748b;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--vnpt-muted);
 }
 
 .dashboard-stat-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 17px;
-  flex-shrink: 0;
+  font-size: 15px;
 }
 
-.stat-blue .dashboard-stat-icon { background: #eff6ff; color: #1677ff; }
-.stat-green .dashboard-stat-icon { background: #ecfdf5; color: #10b981; }
-.stat-purple .dashboard-stat-icon { background: #f5f3ff; color: #8b5cf6; }
-.stat-orange .dashboard-stat-icon { background: #fffbeb; color: #f59e0b; }
+.stat-blue .dashboard-stat-icon { background: #eff6ff; color: #0066cc; }
+.stat-green .dashboard-stat-icon { background: #ecfdf5; color: #059669; }
+.stat-purple .dashboard-stat-icon { background: #f5f3ff; color: #7c3aed; }
+.stat-orange .dashboard-stat-icon { background: #fffbeb; color: #d97706; }
 
 .dashboard-stat-value {
-  font-size: 28px;
-  font-weight: 800;
+  font-size: 26px;
+  font-weight: 700;
   color: #0f172a;
-  margin-top: 10px;
+  margin-top: 8px;
   line-height: 1.2;
 }
 
 .dashboard-stat-note {
-  font-size: 12px;
+  font-size: 11.5px;
   color: #94a3b8;
-  margin-top: 6px;
+  font-weight: 400;
+  margin-top: 4px;
 }
 
 .dashboard-panel-heading {
@@ -429,21 +379,21 @@ html, body, #root {
 }
 
 .dashboard-panel-title {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
   color: #0f172a;
 }
 
 .dashboard-panel-description {
   font-size: 12px;
   font-weight: 400;
-  color: #64748b;
+  color: var(--vnpt-muted);
   margin-top: 2px;
 }
 
 .dashboard-panel-icon {
   color: #64748b;
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .dashboard-pie-layout {
@@ -451,13 +401,13 @@ html, body, #root {
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  min-height: 245px;
+  min-height: 240px;
 }
 
 .dashboard-pie-visual {
   position: relative;
   flex: 1;
-  min-width: 210px;
+  min-width: 200px;
 }
 
 .dashboard-pie-center {
@@ -471,15 +421,15 @@ html, body, #root {
 }
 
 .dashboard-pie-center strong {
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 700;
   color: #0f172a;
   line-height: 1.1;
 }
 
 .dashboard-pie-center span {
   font-size: 11px;
-  color: #64748b;
+  color: var(--vnpt-muted);
   margin-top: 2px;
 }
 
@@ -498,8 +448,8 @@ html, body, #root {
 }
 
 .dashboard-legend-dot {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   flex-shrink: 0;
 }
@@ -510,86 +460,76 @@ html, body, #root {
 }
 
 .dashboard-legend-meta {
-  color: #334155;
+  color: #1e293b;
   white-space: nowrap;
 }
 
 .dashboard-code {
-  font-weight: 700;
-  color: #1677ff;
+  font-family: 'JetBrains Mono', monospace !important;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0066cc;
 }
 
 .dashboard-device-name {
-  font-weight: 600;
+  font-weight: 500;
   color: #1e293b;
 }
 
-@media (max-width: 640px) {
-  .dashboard-pie-layout {
-    flex-direction: column;
-  }
-  .dashboard-legend {
-    width: 100%;
-  }
-}
-
-/* ================= LOGIN SCREEN (2-COLUMN ENTERPRISE DESIGN) ================= */
+/* Login 2-column */
 .vnpt-login-page {
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 28px 20px;
-  background:
-    radial-gradient(circle at 18% 20%, rgba(22, 119, 255, 0.14), transparent 38%),
-    radial-gradient(circle at 85% 82%, rgba(14, 165, 233, 0.12), transparent 36%),
-    linear-gradient(135deg, #eef4fb 0%, #f8fbff 55%, #e8f0fa 100%);
+  padding: 24px 18px;
+  background: linear-gradient(135deg, #eaf1f8 0%, #f8fafc 55%, #e2ecf7 100%);
 }
 
 .vnpt-login-container {
   width: 100%;
-  max-width: 1040px;
+  max-width: 1020px;
 }
 
 .vnpt-login-shell {
   display: grid;
-  grid-template-columns: 1.28fr 0.92fr;
-  gap: 28px;
+  grid-template-columns: 1.25fr 0.92fr;
+  gap: 24px;
   align-items: stretch;
 }
 
 .vnpt-login-hero {
   position: relative;
   overflow: hidden;
-  border-radius: 24px;
-  padding: 38px 36px 30px;
-  background: linear-gradient(145deg, #07338c 0%, #052366 52%, #031542 100%);
+  border-radius: 20px;
+  padding: 34px 32px 26px;
+  background: linear-gradient(145deg, #0047a3 0%, #002e6d 55%, #001b44 100%);
   color: #ffffff;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  box-shadow: 0 24px 60px rgba(6, 35, 96, 0.25);
+  box-shadow: 0 20px 45px rgba(0, 46, 109, 0.2);
 }
 
 .vnpt-hero-bg-glow {
   position: absolute;
-  top: -80px;
+  top: -70px;
   left: -60px;
-  width: 320px;
-  height: 320px;
+  width: 280px;
+  height: 280px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(56, 152, 255, 0.42), transparent 70%);
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.35), transparent 70%);
   pointer-events: none;
 }
 
 .vnpt-hero-wave {
   position: absolute;
-  right: -90px;
-  bottom: -110px;
-  width: 420px;
-  height: 420px;
+  right: -80px;
+  bottom: -100px;
+  width: 360px;
+  height: 360px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(15, 23, 42, 0.45), transparent 68%);
+  background: radial-gradient(circle, rgba(15, 23, 42, 0.4), transparent 70%);
   pointer-events: none;
 }
 
@@ -598,55 +538,50 @@ html, body, #root {
   z-index: 2;
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  font-size: 24px;
-  font-weight: 800;
-  letter-spacing: 1.5px;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
 }
 
 .vnpt-hero-logo-mark {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.16);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 22px;
-  color: #ffffff;
-  box-shadow: 0 8px 20px rgba(56, 189, 248, 0.35);
+  font-size: 18px;
 }
 
 .vnpt-hero-copy {
   position: relative;
   z-index: 2;
-  margin-top: 22px;
+  margin-top: 18px;
 }
 
 .vnpt-hero-copy h1 {
   margin: 0;
-  font-size: clamp(28px, 3vw, 38px);
-  font-weight: 800;
-  letter-spacing: 0.6px;
+  font-size: clamp(26px, 2.8vw, 34px);
+  font-weight: 700;
   color: #dbeafe;
   line-height: 1.2;
 }
 
 .vnpt-hero-subtitle {
-  margin: 10px 0 0;
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 0.8px;
+  margin: 8px 0 0;
+  font-size: 14.5px;
+  font-weight: 600;
   color: #ffffff;
-  line-height: 1.45;
 }
 
 .vnpt-hero-illustration {
   position: relative;
   z-index: 2;
-  margin: 10px auto;
+  margin: 8px auto;
   width: 100%;
-  max-width: 390px;
+  max-width: 370px;
 }
 
 .vnpt-hero-illustration svg {
@@ -658,9 +593,9 @@ html, body, #root {
 .vnpt-hero-footer {
   position: relative;
   z-index: 2;
-  font-size: 13.5px;
+  font-size: 13px;
   color: #bfdbfe;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .vnpt-login-right {
@@ -671,131 +606,111 @@ html, body, #root {
 
 .vnpt-login-card {
   background: #ffffff;
-  border-radius: 22px;
-  padding: 36px 32px 28px;
+  border-radius: 20px;
+  padding: 34px 30px 26px;
   border: 1px solid #e2e8f0;
-  box-shadow: 0 20px 50px rgba(15, 35, 66, 0.08);
+  box-shadow: 0 18px 40px rgba(15, 35, 66, 0.08);
 }
 
 .vnpt-login-card-brand {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  color: #0b3b8c;
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: 1px;
-  margin-bottom: 18px;
+  gap: 9px;
+  color: #0047a3;
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 16px;
 }
 
 .vnpt-login-card-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #1677ff 0%, #0958d9 100%);
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #0066cc;
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 17px;
+  font-size: 16px;
 }
 
 .vnpt-login-heading {
   text-align: center;
-  margin-bottom: 24px;
+  margin-bottom: 22px;
 }
 
 .vnpt-login-heading h2 {
   margin: 0;
-  font-size: 23px;
-  font-weight: 800;
+  font-size: 21px;
+  font-weight: 700;
   color: #0f172a;
 }
 
 .vnpt-login-heading p {
-  margin: 6px 0 0;
-  font-size: 13px;
+  margin: 5px 0 0;
+  font-size: 12.5px;
   color: #64748b;
+  font-weight: 400;
 }
 
 .vnpt-login-card .ant-input-affix-wrapper {
-  height: 46px;
-  border-radius: 11px !important;
+  height: 44px;
+  border-radius: 10px !important;
   background: #f8fafc;
   border-color: #dbe3ee;
 }
 
-.vnpt-login-card .ant-input-affix-wrapper:hover,
-.vnpt-login-card .ant-input-affix-wrapper-focused {
-  background: #ffffff;
-  border-color: #1677ff !important;
-}
-
 .vnpt-login-submit {
-  height: 46px !important;
-  border-radius: 11px !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.6px;
-  margin-top: 6px;
-  background: linear-gradient(180deg, #0f56c3 0%, #07398f 100%) !important;
+  height: 44px !important;
+  border-radius: 10px !important;
+  font-weight: 600 !important;
+  margin-top: 4px;
+  background: linear-gradient(180deg, #0066cc 0%, #0047a3 100%) !important;
   border: none !important;
-  box-shadow: 0 10px 24px rgba(11, 69, 165, 0.28) !important;
-}
-
-.vnpt-login-submit:hover {
-  background: linear-gradient(180deg, #1668dc 0%, #0944a8 100%) !important;
 }
 
 .vnpt-login-security {
-  margin-top: 18px;
+  margin-top: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 6px;
   font-size: 12px;
   color: #475569;
 }
 
 .vnpt-login-security .anticon {
   color: #16a34a;
-  font-size: 15px;
 }
 
 .vnpt-login-footer {
   text-align: center;
-  margin-top: 16px;
+  margin-top: 14px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: #64748b;
-}
-
-/* Global polish for inner Ant Design Cards & Tables */
-.vnpt-content-panel .ant-card {
-  border-radius: 14px !important;
-  border: 1px solid #e3eaf2 !important;
-  box-shadow: 0 2px 10px rgba(15, 35, 66, 0.03) !important;
-}
-
-.vnpt-content-panel .ant-table-thead > tr > th {
-  background: #f8fafd !important;
-  color: #475569 !important;
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.35px;
 }
 
 @media (max-width: 860px) {
   .vnpt-login-shell {
     grid-template-columns: 1fr;
-    max-width: 460px;
+    max-width: 450px;
     margin: 0 auto;
   }
   .vnpt-login-hero {
-    padding: 26px 24px;
+    padding: 24px 20px;
   }
-  .vnpt-hero-illustration {
-    max-width: 260px;
+}
+
+@media (max-width: 768px) {
+  .vnpt-header {
+    padding: 0 12px !important;
+  }
+  .vnpt-user-text {
+    display: none;
+  }
+  .vnpt-content {
+    padding: 16px !important;
   }
 }
