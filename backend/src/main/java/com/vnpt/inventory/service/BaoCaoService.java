@@ -320,7 +320,10 @@ public class BaoCaoService {
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("sapHetHan", devices.findBaoHanhTrongKhoang(today, today.plusDays(soNgay)).stream()
             .map(t -> lookup.thietBi(t, refs)).toList());
-        res.put("daHetHan", devices.findBaoHanhTrongKhoang(today.minusDays(365), today.minusDays(1)).stream()
+        List<ThietBi> het = devices.findBaoHanhTrongKhoang(today.minusDays(365), today.minusDays(1));
+        res.put("tongDaHetHan", het.size());
+        // Moi nhat len truoc, gioi han 300 dong de phan hoi nhe (xuat Excel day du qua trang Thiet bi)
+        res.put("daHetHan", het.stream().sorted(Comparator.comparing(ThietBi::getHanBaoHanh).reversed()).limit(300)
             .map(t -> lookup.thietBi(t, refs)).toList());
         return res;
     }

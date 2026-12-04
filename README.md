@@ -73,11 +73,45 @@ Mật khẩu chung: **`Vnpt@2026demo`** (đổi được bằng biến `DEMO_PAS
 | `truongkho` | Trưởng kho | Trần Minh Đức |
 | `thukho`, `thukho2` | Thủ kho | Nguyễn Thị Lan, Phạm Văn Toàn |
 | `kythuat01`, `kythuat02`, `kythuat03` | Kỹ thuật viên | Lê Văn Hùng, Đỗ Quốc Bảo, Hoàng Thị Mai |
+| `kythuat04` | Kỹ thuật viên (**đã vô hiệu hóa**) | Vũ Đình Khánh |
 
 Nếu trong CSDL đã có sẵn tài khoản `admin` thì hệ thống giữ nguyên mật khẩu cũ của tài khoản đó.
 
 ### Dữ liệu mô phỏng
-Ở lần chạy đầu, hệ thống tự tạo dữ liệu **12 tháng vận hành**: 12 model thiết bị, 5 nhà cung cấp, khoảng 2.000 thiết bị, các phiếu nhập định kỳ, phiếu xuất hằng ngày cho các tổ kỹ thuật và khách hàng doanh nghiệp, thu hồi, báo hỏng, bảo hành, thanh lý, yêu cầu cấp phát và một đợt kiểm kê. Bước này **chỉ chạy một lần và không động vào dữ liệu đang có**. Khi đưa vào sử dụng thật, đặt `SEED_DEMO=false`.
+Ở lần chạy đầu, hệ thống tự tạo dữ liệu **12 tháng vận hành** gồm 13 model, 6 nhà cung cấp và khoảng 2.000-3.000 thiết bị. Bước này chỉ chạy một lần và không động vào dữ liệu đang có. Khi dùng thật, đặt `SEED_DEMO=false`.
+
+**Làm mới toàn bộ dữ liệu demo:** thêm biến `SEED_RESET=<một giá trị bất kỳ>` (ví dụ `2026-12-04`) trên Railway rồi để dịch vụ deploy lại. Hệ thống sẽ **XÓA TOÀN BỘ dữ liệu, kể cả tài khoản**, rồi tạo lại bộ demo. Việc xóa chỉ chạy **một lần** cho mỗi giá trị; các lần khởi động sau không xóa nữa. Muốn làm mới lần nữa thì đổi sang giá trị khác.
+
+### Các tình huống có sẵn trong bộ demo
+
+| Tình huống | Xem ở đâu | Đăng nhập |
+|---|---|---|
+| Yêu cầu **chờ duyệt** (1 yêu cầu đủ hàng, 1 yêu cầu **thiếu hàng** và đã chờ quá 24 giờ) | Yêu cầu cấp phát → Chờ duyệt | `truongkho` |
+| Yêu cầu **đã duyệt, chờ xuất**: bấm "Xuất kho" để lập phiếu xuất theo yêu cầu | Yêu cầu cấp phát / Xuất kho | `thukho` |
+| Yêu cầu **bị từ chối** có lý do; yêu cầu đã xuất kho kèm số phiếu | Yêu cầu cấp phát | `kythuat01` |
+| **Dưới định mức**: ONT Wi-Fi 6 GW240 (nhà cung cấp chậm giao), UPS, Router (ngừng nhập), có thể **hết hàng** | Bảng điều khiển, Danh mục, chuông thông báo | bất kỳ |
+| **Bảo hành trải đều**: có thiết bị đã hết hạn, sắp hết hạn trong 30/60/90 ngày, và còn hạn dài | Báo cáo → Bảo hành; lọc "Sắp hết bảo hành" | `thukho` |
+| Thiết bị **hỏng còn hạn** (gửi bảo hành) và **hỏng hết hạn** (thanh lý); **đang bảo hành** tại hãng | Bảo hành - Hỏng - Thanh lý → "Thêm nhanh" | `thukho` / `truongkho` |
+| **Hãng từ chối bảo hành** → chuyển sang chờ thanh lý | Hồ sơ thiết bị → Vòng đời | bất kỳ |
+| **Model ngừng sử dụng** (Modem ADSL H108N): đã báo hỏng hàng loạt, một phần đã thanh lý | Danh mục; Danh sách thiết bị lọc model | bất kỳ |
+| **Phiếu nhập bị hủy** (nhập nhầm nhà cung cấp) và **phiếu xuất bị hủy** (khách hủy hẹn) | Nhập kho / Xuất kho, trạng thái "Đã hủy" | bất kỳ |
+| **Thu hồi** nhiều lý do, có thiết bị hỏng kèm mô tả lỗi | Thu hồi | `thukho` |
+| **Kiểm kê**: một đợt khớp hoàn toàn, một đợt **lệch** (thiếu 2, thừa 2), một đợt **đang làm dở** (đã quét khoảng 60%, quét tiếp rồi chốt) | Kiểm kê | `thukho` |
+| **Điều chuyển vị trí** kệ, có ghi nhật ký | Nhật ký giao dịch, lọc "Cập nhật" | bất kỳ |
+| **Nhà cung cấp chưa có giao dịch** (xóa được) và nhà cung cấp đã có phiếu (không xóa được, có thông báo lý do) | Danh mục → Nhà cung cấp | `truongkho` |
+| **Tài khoản đã vô hiệu hóa** (`kythuat04`, nhân viên nghỉ việc): đăng nhập sẽ bị chặn | Tài khoản; thử đăng nhập | `admin` |
+| **Khóa đăng nhập**: nhập sai mật khẩu 5 lần, tài khoản bị khóa 5 phút | Màn đăng nhập | bất kỳ |
+| **Phân quyền**: kỹ thuật viên không thấy menu kho; vào thẳng địa chỉ `#/phieu-nhap` sẽ bị chặn | Menu bên trái | `kythuat01` |
+| **Chuông thông báo** theo vai trò, có cả mục đã đọc và chưa đọc | Biểu tượng chuông | từng vai trò |
+
+### Gợi ý trình tự demo khi bảo vệ (khoảng 10 phút)
+1. `kythuat01` (trên điện thoại): gửi yêu cầu cấp 5 ONT F670L → Trưởng kho nhận thông báo.
+2. `truongkho`: duyệt yêu cầu → Thủ kho nhận thông báo.
+3. `thukho`: Xuất kho → chọn yêu cầu vừa duyệt → quét serial (camera hoặc dán) → lưu → in phiếu xuất.
+4. `thukho`: Thu hồi một thiết bị, đánh dấu "Hỏng" → Bảo hành → "Thêm nhanh" → gửi bảo hành.
+5. `thukho`: Nhập kho → tải file mẫu → điền vài serial, cố ý để trùng một serial → bấm "Kiểm tra" để thấy dòng lỗi tô đỏ → sửa rồi lưu → in tem QR.
+6. `thukho`: Kiểm kê → mở đợt đang làm dở → quét tiếp → chốt → xuất biên bản Excel.
+7. `truongkho`: Báo cáo → Nhập-Xuất-Tồn "12 tháng" → xuất Excel; Bảng điều khiển → chỉ ra các cảnh báo.
 
 ---
 

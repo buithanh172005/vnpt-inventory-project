@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.annotation.Order;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -34,6 +35,14 @@ public class DemoDataSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DemoDataSeeder.class);
     public static final String KEY = "demo_seeded";
+    public static final String RESET_KEY = "demo_reset_token";
+
+    /** Toan bo bang nghiep vu - dung khi SEED_RESET yeu cau lam moi du lieu demo. */
+    private static final String[] TABLES = {
+        "chi_tiet_kiem_ke", "kiem_ke", "chi_tiet_yeu_cau", "yeu_cau_cap_phat", "chi_tiet_phieu_xu_ly", "phieu_xu_ly",
+        "chi_tiet_phieu_thu_hoi", "phieu_thu_hoi", "chi_tiet_phieu_xuat", "phieu_xuat", "chi_tiet_phieu_nhap", "phieu_nhap",
+        "lich_su_giao_dich", "thong_bao_da_doc", "thong_bao", "thiet_bi", "model_thiet_bi", "nha_cung_cap",
+        "tai_khoan", "bo_dem", "cau_hinh"};
 
     private final TaiKhoanRepository users;
     private final NhaCungCapRepository suppliers;
@@ -56,6 +65,11 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final CauHinhRepository config;
     private final PasswordEncoder encoder;
     private final PlatformTransactionManager txManager;
+    private final JdbcTemplate jdbc;
+    private final ThongBaoRepository notices;
+    private final ThongBaoDaDocRepository reads;
+    private final String resetToken;
+    private String pendingResetToken;
     private final boolean enabled;
     private final String demoPassword;
 
@@ -102,9 +116,11 @@ public class DemoDataSeeder implements ApplicationRunner {
                           YeuCauCapPhatRepository requests, ChiTietYeuCauRepository requestItems,
                           KiemKeRepository audits, ChiTietKiemKeRepository auditItems,
                           LichSuGiaoDichRepository history, BoDemRepository counters, CauHinhRepository config,
-                          PasswordEncoder encoder, PlatformTransactionManager txManager,
+                          PasswordEncoder encoder, PlatformTransactionManager txManager, JdbcTemplate jdbc,
+                          ThongBaoRepository notices, ThongBaoDaDocRepository reads,
                           @Value("${app.seed-demo:true}") boolean enabled,
-                          @Value("${app.demo-password:Vnpt@2026demo}") String demoPassword) {
+                          @Value("${app.demo-password:Vnpt@2026demo}") String demoPassword,
+                          @Value("${app.seed-reset:}") String resetToken) {
         this.users = users;
         this.suppliers = suppliers;
         this.models = models;
@@ -126,18 +142,36 @@ public class DemoDataSeeder implements ApplicationRunner {
         this.config = config;
         this.encoder = encoder;
         this.txManager = txManager;
+        this.jdbc = jdbc;
+        this.notices = notices;
+        this.reads = reads;
+        this.resetToken = resetToken == null ? "" : resetToken.trim();
         this.enabled = enabled;
         this.demoPassword = demoPassword;
     }
 
     @Override
     public void run(ApplicationArguments args) {
-        if (!enabled) {
-            log.info("SEED_DEMO=false - bo qua tao du lieu mau");
-            return;
-        }
-        if (config.existsById(KEY)) {
-            return;
+        boolean reset = !resetToken.isEmpty()
+            && !resetToken.equals(config.findById(RESET_KEY).map(CauHinh::getGiaTri).orElse(null));
+        if (reset) {
+            // Lam moi du lieu demo: chi chay 1 lan cho moi gia tri SEED_RESET (luu dau vet trong cau_hinh)
+            log.warn("SEED_RESET={} - XOA TOAN BO du lieu va tao lai bo du lieu demo", resetToken);
+            try {
+                jdbc.execute("TRUNCATE TABLE " + String.join(", ", TABLES) + " RESTART IDENTITY CASCADE");
+            } catch (Exception e) {
+                log.error("Khong xoa duoc du lieu cu, huy lam moi: {}", e.getMessage());
+                return;
+            }
+            pendingResetToken = resetToken;
+        } else {
+            if (!enabled) {
+                log.info("SEED_DEMO=false - bo qua tao du lieu mau");
+                return;
+            }
+            if (config.existsById(KEY)) {
+                return;
+            }
         }
         long t0 = System.currentTimeMillis();
         log.info("Dang tao du lieu mo phong 12 thang van hanh kho (chi chay lan dau, khoang 30-90 giay)...");
@@ -160,7 +194,11 @@ public class DemoDataSeeder implements ApplicationRunner {
         LocalDate start = today.minusDays(365);
         LocalDate stopGw240 = today.minusDays(55);
         LocalDate kiemKeDay = today.minusDays(35);
+        LocalDate kiemKe2Day = today.minusDays(10);
         boolean kiemKeDone = false;
+        boolean kiemKe2Done = false;
+        boolean modemDone = false;
+        boolean moveDone = false;
 
         for (LocalDate d = start; d.isBefore(today); d = d.plusDays(1)) {
             if (d.getDayOfWeek() == DayOfWeek.SUNDAY) {
@@ -182,26 +220,50 @@ public class DemoDataSeeder implements ApplicationRunner {
                     exportRound(d, true);
                 }
             }
-            if (idx > 25 && rnd.nextDouble() < 0.22) {
+            if (idx > 25 && rnd.nextDouble() < 0.24) {
                 recallRound(d);
             }
-            if (idx > 10 && rnd.nextDouble() < 0.035) {
+            if (idx > 10 && rnd.nextDouble() < 0.07) {
                 reportBroken(d);
             }
-            if (idx % 21 == 11) {
+            if (idx % 21 == 11 && d.isBefore(today.minusDays(4))) {
                 sendWarranty(d);
             }
-            if (idx % 63 == 50) {
+            if (idx % 63 == 50 && d.isBefore(today.minusDays(45))) {
                 liquidate(d);
             }
+            if (!modemDone && idx >= 100) {
+                retireOldModems(d);
+                modemDone = true;
+            }
+            if (!moveDone && idx >= 200) {
+                relocate(d, "Kệ A3", "Kệ A4", 24);
+                moveDone = true;
+            }
             if (!kiemKeDone && !d.isBefore(kiemKeDay)) {
-                kiemKe(d, "Kệ A1");
+                kiemKe(d, "Kệ A1", false);
                 kiemKeDone = true;
             }
+            if (!kiemKe2Done && !d.isBefore(kiemKe2Day)) {
+                kiemKe(d, "Kệ B1", true);
+                kiemKe2Done = true;
+            }
         }
+        clock = today.minusDays(3).atTime(8, 0);
+        cancelledImport(today.minusDays(3));
+        clock = today.minusDays(2).atTime(9, 0);
+        cancelledExport(today.minusDays(2));
+        clock = today.atTime(7, 50);
+        kiemKeDangLam(today, "Kệ C1");
         pendingRequests(today);
+        extraUsers();
+        notificationHistory(today);
+        modelByMa.get("MODEM-H108N").setKichHoat(false);
         saveCounters();
         config.save(new CauHinh(KEY, LocalDateTime.now().toString()));
+        if (pendingResetToken != null) {
+            config.save(new CauHinh(RESET_KEY, pendingResetToken));
+        }
     }
 
     // ------------------------------------------------------------------ danh muc
@@ -279,20 +341,24 @@ public class DemoDataSeeder implements ApplicationRunner {
         NhaCungCap n5 = ncc("Công ty CP Phân phối Thiết bị Điện - Mạng Ánh Dương", "0108889990", "Võ Thị Thanh",
             "024 3555 6688", "Số 5 Phạm Hùng, Nam Từ Liêm, Hà Nội", "order@anhduongnet.vn");
         List.of(n1, n2, n3, n4, n5).forEach(n -> hangOfSupplier.put(n.getId(), n.getTenNcc()));
+        // Nha cung cap moi ky hop dong, chua phat sinh giao dich (co the xoa de demo rang buoc)
+        ncc("Công ty TNHH Viễn thông Bắc Hà", "0107778889", "Đinh Quang Huy", "024 3666 9900",
+            "Số 18 Trần Duy Hưng, Cầu Giấy, Hà Nội", "huy.dq@bachatelecom.vn");
 
         Object[][] defs = {
             {"ONT-F670L", "ONT GPON ZTE F670L", "ONT", "ZTE", 24, 80, 650_000L, "ONT GPON 4 cổng LAN, Wi-Fi 2.4/5GHz", n1},
             {"ONT-HG8145V5", "ONT GPON Huawei HG8145V5", "ONT", "Huawei", 24, 80, 720_000L, "ONT GPON 4GE, Wi-Fi AC1200", n2},
-            {"ONT-GW040H", "ONT GPON iGate GW040-H", "ONT", "VNPT Technology", 12, 60, 590_000L, "ONT GPON sản xuất trong nước", n3},
+            {"ONT-GW040H", "ONT GPON iGate GW040-H", "ONT", "VNPT Technology", 18, 60, 590_000L, "ONT GPON sản xuất trong nước", n3},
             {"ONT-GW240", "ONT Wi-Fi 6 iGate GW240", "ONT", "VNPT Technology", 24, 40, 980_000L, "ONT GPON Wi-Fi 6 AX1800", n3},
             {"MESH-EW12ST", "Wi-Fi Mesh iGate EW12ST", "Wi-Fi Mesh", "VNPT Technology", 12, 40, 520_000L, "Bộ phát Wi-Fi Mesh mở rộng vùng phủ", n3},
-            {"STB-SMARTBOX", "SmartBox MyTV 4K", "Set-top box", "VNPT Technology", 12, 50, 850_000L, "Đầu thu truyền hình IPTV 4K", n3},
+            {"STB-SMARTBOX", "SmartBox MyTV 4K", "Set-top box", "VNPT Technology", 24, 50, 850_000L, "Đầu thu truyền hình IPTV 4K", n3},
             {"SW-C2960X", "Switch Cisco Catalyst 2960X-24TS-L", "Switch", "Cisco", 36, 5, 21_500_000L, "Switch Layer 2, 24 cổng GE, 4 SFP", n4},
             {"SW-S5735", "Switch Huawei S5735-L24T4X", "Switch", "Huawei", 36, 5, 18_900_000L, "Switch truy nhập 24GE, 4x10GE SFP+", n2},
             {"RT-ISR4331", "Router Cisco ISR4331", "Router", "Cisco", 36, 2, 42_000_000L, "Router doanh nghiệp, 3 cổng WAN/LAN GE", n4},
             {"OLT-MA5800X7", "OLT Huawei MA5800-X7", "OLT", "Huawei", 60, 1, 285_000_000L, "OLT GPON 7 khe card dịch vụ", n2},
             {"SFP-1G-LX", "Module quang SFP 1.25G LX 10km", "Module quang", "Huawei", 12, 30, 450_000L, "Module SFP single-mode 1310nm", n5},
-            {"UPS-SMT1500", "UPS APC Smart-UPS 1500VA", "UPS", "APC", 24, 3, 14_800_000L, "Bộ lưu điện line-interactive 1500VA", n5}};
+            {"UPS-SMT1500", "UPS APC Smart-UPS 1500VA", "UPS", "APC", 24, 3, 14_800_000L, "Bộ lưu điện line-interactive 1500VA", n5},
+            {"MODEM-H108N", "Modem ADSL ZTE ZXV10 H108N", "Modem", "ZTE", 12, 0, 280_000L, "Thiết bị thế hệ cũ - đã ngừng cấp mới", n1}};
         for (Object[] d : defs) {
             ModelThietBi m = model((String) d[0], (String) d[1], (String) d[2], (String) d[3], (Integer) d[4],
                 (Integer) d[5], (Long) d[6], (String) d[7]);
@@ -434,13 +500,18 @@ public class DemoDataSeeder implements ApplicationRunner {
             int ton = stock.get(m.getId()).size();
             int qty;
             if (opening) {
-                qty = (int) Math.round(min * 2.2) + between(0, Math.max(1, min / 3));
+                qty = m.getMaModel().equals("MODEM-H108N") ? 18 : (int) Math.round(min * 2.2) + between(0, Math.max(1, min / 3));
             } else {
                 if (ton >= min * 1.6) {
                     continue;
                 }
                 if (m.getMaModel().equals("ONT-GW240") && !d.isBefore(stopGw240)) {
                     continue; // mo phong nha cung cap cham giao -> canh bao duoi muc toi thieu
+                }
+                if (m.getMaModel().equals("MODEM-H108N")
+                    || (m.getMaModel().equals("UPS-SMT1500") && !d.isBefore(LocalDate.now().minusDays(100)))
+                    || (m.getMaModel().equals("RT-ISR4331") && !d.isBefore(LocalDate.now().minusDays(130)))) {
+                    continue; // model ngung nhap / nha cung cap het hang -> tao tinh huong het hang, duoi dinh muc
                 }
                 if (m.getMaModel().equals("OLT-MA5800X7") && rnd.nextDouble() < 0.7) {
                     continue;
@@ -481,7 +552,12 @@ public class DemoDataSeeder implements ApplicationRunner {
                     t.setModelId(m.getId());
                     t.setTrangThai(TrangThai.TRONG_KHO);
                     t.setViTriKho(viTri(m, phieuSo + i / 60));
-                    t.setHanBaoHanh(d.plusMonths(m.getSoThangBaoHanh()));
+                    // Ton dau ky duoc mua rai rac tu truoc -> han bao hanh trai deu (co cai da het, co cai con lau)
+                    LocalDate muaNgay = opening ? d.minusDays(20 + rnd.nextInt(520)) : d;
+                    if (m.getMaModel().equals("MODEM-H108N")) {
+                        muaNgay = d.minusDays(500);
+                    }
+                    t.setHanBaoHanh(muaNgay.plusMonths(m.getSoThangBaoHanh()));
                     t.setGiaNhap(BigDecimal.valueOf(gia));
                     t.setNhaCungCapId(e.getKey());
                     t.setNgayNhap(d);
@@ -662,7 +738,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         p = recalls.save(p);
         int hong = 0;
         for (ThietBi t : group) {
-            boolean isHong = thayThe || rnd.nextDouble() < 0.12;
+            boolean isHong = thayThe || rnd.nextDouble() < 0.2;
             ChiTietPhieuThuHoi c = new ChiTietPhieuThuHoi();
             c.setPhieuThuHoiId(p.getId());
             c.setThietBiId(t.getId());
@@ -804,7 +880,19 @@ public class DemoDataSeeder implements ApplicationRunner {
         }
     }
 
-    private void kiemKe(LocalDate d, String phamVi) {
+    private ChiTietKiemKe kkItem(Long kkId, String serial, Long tbId, String ketQua, String ghiChu, LocalDateTime t) {
+        ChiTietKiemKe c = new ChiTietKiemKe();
+        c.setKiemKeId(kkId);
+        c.setSerialNumber(serial);
+        c.setThietBiId(tbId);
+        c.setKetQua(ketQua);
+        c.setGhiChu(ghiChu);
+        c.setThoiGianQuet(t);
+        return auditItems.save(c);
+    }
+
+    /** Kiem ke da chot. lech=true: co 2 thiet bi THIEU (chua tim thay) va 2 ma THUA (lech so sach). */
+    private void kiemKe(LocalDate d, String phamVi, boolean lech) {
         List<ThietBi> expected = new ArrayList<>();
         stock.values().forEach(q -> q.stream().filter(t -> phamVi.equals(t.getViTriKho())).forEach(expected::add));
         LocalDateTime time = tick();
@@ -814,25 +902,227 @@ public class DemoDataSeeder implements ApplicationRunner {
         k.setPhamVi(phamVi);
         k.setTrangThai(KiemKe.HOAN_THANH);
         k.setNguoiTao(THU_KHO);
-        k.setGhiChu("Kiểm kê định kỳ quý");
-        k.setSoLuongSoSach(expected.size());
-        k.setSoLuongKhop(expected.size());
-        k.setSoLuongThieu(0);
-        k.setSoLuongThua(0);
+        k.setGhiChu(lech ? "Kiểm kê đột xuất sau khi sắp xếp lại kệ" : "Kiểm kê định kỳ quý");
         k.setNgayTao(time);
         k.setNgayHoanThanh(time.plusHours(2));
         k = audits.save(k);
+        int thieu = lech ? Math.min(2, expected.size()) : 0;
         LocalDateTime scan = time;
-        for (ThietBi t : expected) {
+        for (int i = thieu; i < expected.size(); i++) {
             scan = scan.plusSeconds(4 + rnd.nextInt(8));
-            ChiTietKiemKe c = new ChiTietKiemKe();
-            c.setKiemKeId(k.getId());
-            c.setSerialNumber(t.getSerialNumber());
-            c.setThietBiId(t.getId());
-            c.setKetQua(ChiTietKiemKe.KHOP);
-            c.setThoiGianQuet(scan);
-            auditItems.save(c);
+            kkItem(k.getId(), expected.get(i).getSerialNumber(), expected.get(i).getId(), ChiTietKiemKe.KHOP, null, scan);
         }
+        int thua = 0;
+        if (lech) {
+            if (!issued.isEmpty()) {
+                ThietBi x = issued.get(rnd.nextInt(issued.size()));
+                kkItem(k.getId(), x.getSerialNumber(), x.getId(), ChiTietKiemKe.THUA,
+                    "Sổ sách đang ở trạng thái \"Đã cấp phát\" - " + x.getNguoiDangGiu(), scan.plusSeconds(9));
+                thua++;
+            }
+            kkItem(k.getId(), "ZTEG" + rand(HEX, 8), null, ChiTietKiemKe.THUA, "Không có trong hệ thống", scan.plusSeconds(20));
+            thua++;
+            for (int i = 0; i < thieu; i++) {
+                ThietBi t = expected.get(i);
+                kkItem(k.getId(), t.getSerialNumber(), t.getId(), ChiTietKiemKe.THIEU,
+                    "Không tìm thấy khi kiểm kê - vị trí " + phamVi, scan.plusMinutes(30));
+            }
+        }
+        k.setSoLuongSoSach(expected.size());
+        k.setSoLuongKhop(expected.size() - thieu);
+        k.setSoLuongThieu(thieu);
+        k.setSoLuongThua(thua);
+        audits.save(k);
+    }
+
+    /** Dot kiem ke dang lam do: da quet duoc khoang 60% ke. */
+    private void kiemKeDangLam(LocalDate d, String phamVi) {
+        List<ThietBi> expected = new ArrayList<>();
+        stock.values().forEach(q -> q.stream().filter(t -> phamVi.equals(t.getViTriKho())).forEach(expected::add));
+        broken.stream().filter(t -> phamVi.equals(t.getViTriKho())).forEach(expected::add);
+        KiemKe k = new KiemKe();
+        k.setMaPhieu(code("KK", d));
+        k.setNgayKiemKe(d);
+        k.setPhamVi(phamVi);
+        k.setTrangThai(KiemKe.DANG_KIEM);
+        k.setNguoiTao(THU_KHO_2);
+        k.setGhiChu("Kiểm kê cuối năm - đang thực hiện");
+        k.setSoLuongSoSach(expected.size());
+        k.setNgayTao(clock);
+        k = audits.save(k);
+        LocalDateTime scan = clock;
+        for (int i = 0; i < expected.size() * 6 / 10; i++) {
+            scan = scan.plusSeconds(5 + rnd.nextInt(8));
+            kkItem(k.getId(), expected.get(i).getSerialNumber(), expected.get(i).getId(), ChiTietKiemKe.KHOP, null, scan);
+        }
+    }
+
+    /** Thiet bi the he cu: bao hong hang loat (thanh ly o dot sau vi da het bao hanh). */
+    private void retireOldModems(LocalDate d) {
+        Deque<ThietBi> q = stock.get(modelByMa.get("MODEM-H108N").getId());
+        List<ThietBi> list = new ArrayList<>();
+        while (list.size() < 12 && !q.isEmpty()) {
+            list.add(q.pollFirst());
+        }
+        if (list.isEmpty()) {
+            return;
+        }
+        LocalDateTime time = tick();
+        PhieuXuLy p = handle(PhieuXuLy.BAO_HONG, "BHG", d, null, null,
+            "Rà soát thiết bị thế hệ cũ: không còn tương thích hạ tầng GPON, đề xuất thanh lý", THU_KHO, time, list.size());
+        for (ThietBi t : list) {
+            handleItem(p, t, TrangThai.TRONG_KHO, TrangThai.HONG, "Thiết bị ADSL lỗi thời", THU_KHO, time);
+            broken.add(t);
+        }
+    }
+
+    /** Dieu chuyen vi tri (sap xep lai ke) - ghi nhat ky CAP_NHAT. */
+    private void relocate(LocalDate d, String from, String to, int max) {
+        LocalDateTime time = tick();
+        int n = 0;
+        for (Deque<ThietBi> q : stock.values()) {
+            for (ThietBi t : q) {
+                if (n >= max) {
+                    return;
+                }
+                if (from.equals(t.getViTriKho())) {
+                    t.setViTriKho(to);
+                    log(t, TrangThai.GD_CAP_NHAT, TrangThai.TRONG_KHO, TrangThai.TRONG_KHO, null,
+                        "Điều chuyển vị trí: " + from + " → " + to + " | Sắp xếp lại kệ ONT", THU_KHO, time);
+                    n++;
+                }
+            }
+        }
+    }
+
+    /** Phieu nhap bi huy do nhap nham nha cung cap (thiet bi go khoi he thong, chung tu giu lai). */
+    private void cancelledImport(LocalDate d) {
+        ModelThietBi m = modelByMa.get("SFP-1G-LX");
+        LocalDateTime time = tick();
+        PhieuNhap p = new PhieuNhap();
+        p.setMaPhieu(code("PN", d));
+        p.setNgayNhap(d);
+        p.setNhaCungCapId(supplierOfModel.get(modelByMa.get("ONT-F670L").getId()));
+        p.setSoChungTu("HĐ " + rand("0123456789", 7) + "/" + d.getYear());
+        p.setGhiChu("Nhập module quang bổ sung");
+        p.setNguoiTao(THU_KHO_2);
+        p.setTrangThai(TrangThai.PHIEU_DA_HUY);
+        p.setLyDoHuy("Chọn nhầm nhà cung cấp, đã lập lại phiếu đúng — " + TRUONG_KHO);
+        p.setNgayTao(time);
+        p.setSoLuong(5);
+        p.setTongGiaTri(m.getDonGia().multiply(BigDecimal.valueOf(5)));
+        p = imports.save(p);
+        for (int i = 0; i < 5; i++) {
+            ThietBi t = new ThietBi();
+            t.setSerialNumber(serial(m, d));
+            t.setMaThietBi(maTb(m.getLoaiThietBi()));
+            t.setTenThietBi(m.getTenModel());
+            t.setLoaiThietBi(m.getLoaiThietBi());
+            t.setModelId(m.getId());
+            t.setTrangThai(TrangThai.TRONG_KHO);
+            t.setViTriKho("Kệ C2");
+            t.setNgayNhap(d);
+            t.setNgayTao(time);
+            t = devices.save(t);
+            importItems.save(new ChiTietPhieuNhap(p.getId(), t.getId(), t.getSerialNumber()));
+            log(t, TrangThai.GD_NHAP, null, TrangThai.TRONG_KHO, p.getMaPhieu(), "Nhập kho theo phiếu " + p.getMaPhieu(), THU_KHO_2, time);
+            log(t, TrangThai.GD_HUY_PHIEU, TrangThai.TRONG_KHO, TrangThai.DA_HUY, p.getMaPhieu(),
+                "Hủy phiếu nhập " + p.getMaPhieu() + ": chọn nhầm nhà cung cấp", TRUONG_KHO, time.plusHours(2));
+            devices.delete(t);
+        }
+    }
+
+    /** Phieu xuat bi huy (nguoi nhan khong den lay), thiet bi quay ve kho. */
+    private void cancelledExport(LocalDate d) {
+        List<ThietBi> list = take("ONT-F670L", 2, d);
+        if (list.isEmpty()) {
+            return;
+        }
+        LocalDateTime time = tick();
+        PhieuXuat p = new PhieuXuat();
+        p.setMaPhieu(code("PX", d));
+        p.setNgayXuat(d);
+        p.setNguoiNhan("Trần Quang Vinh");
+        p.setBoPhan(DON_VI[0]);
+        p.setMucDich("Lắp đặt dịch vụ cho khách hàng");
+        p.setKhachHang("KH hủy hẹn lắp đặt");
+        p.setNguoiTao(THU_KHO);
+        p.setSoLuong(list.size());
+        p.setTrangThai(TrangThai.PHIEU_DA_HUY);
+        p.setLyDoHuy("Khách hàng hủy hẹn lắp đặt, kỹ thuật viên chưa nhận thiết bị — " + TRUONG_KHO);
+        p.setNgayTao(time);
+        p = exports.save(p);
+        for (ThietBi t : list) {
+            exportItems.save(new ChiTietPhieuXuat(p.getId(), t.getId(), t.getSerialNumber()));
+            log(t, TrangThai.GD_XUAT, TrangThai.TRONG_KHO, TrangThai.DA_CAP_PHAT, p.getMaPhieu(),
+                "Cấp phát cho Trần Quang Vinh - " + DON_VI[0], THU_KHO, time);
+            log(t, TrangThai.GD_HUY_PHIEU, TrangThai.DA_CAP_PHAT, TrangThai.TRONG_KHO, p.getMaPhieu(),
+                "Hủy phiếu xuất " + p.getMaPhieu() + ": khách hàng hủy hẹn", TRUONG_KHO, time.plusHours(3));
+            stock.get(t.getModelId()).addLast(t);
+        }
+    }
+
+    private void extraUsers() {
+        if (!users.existsByTenDangNhap("kythuat04")) {
+            TaiKhoan t = new TaiKhoan();
+            t.setTenDangNhap("kythuat04");
+            t.setVaiTro(TaiKhoan.TECHNICIAN);
+            t.setHoTen("Vũ Đình Khánh");
+            t.setBoPhan("Tổ Kỹ thuật Địa bàn 3");
+            t.setEmail("khanh.vd@vnpt-demo.vn");
+            t.setMatKhau(encoder.encode(demoPassword));
+            t.setKichHoat(false);
+            t.setNgayTao(LocalDateTime.now().minusDays(380));
+            t.setLanDangNhapCuoi(LocalDateTime.now().minusDays(60));
+            users.save(t);
+        }
+        users.findByTenDangNhap("thukho").ifPresent(u -> u.setLanDangNhapCuoi(LocalDateTime.now().minusHours(2)));
+        users.findByTenDangNhap("truongkho").ifPresent(u -> u.setLanDangNhapCuoi(LocalDateTime.now().minusHours(5)));
+        users.findByTenDangNhap("kythuat01").ifPresent(u -> u.setLanDangNhapCuoi(LocalDateTime.now().minusDays(1)));
+    }
+
+    private void notice(String loai, String mucDo, String tieuDe, String noiDung, String lienKet, String nguoiNhan,
+                        String vaiTro, LocalDateTime t, String... daDoc) {
+        ThongBao n = new ThongBao();
+        n.setLoai(loai);
+        n.setMucDo(mucDo);
+        n.setTieuDe(tieuDe);
+        n.setNoiDung(noiDung);
+        n.setLienKet(lienKet);
+        n.setNguoiNhan(nguoiNhan);
+        n.setVaiTroNhan(vaiTro);
+        n.setNgayTao(t);
+        n = notices.save(n);
+        for (String u : daDoc) {
+            ThongBaoDaDoc r = new ThongBaoDaDoc(n.getId(), u);
+            r.setThoiGian(t.plusMinutes(20));
+            reads.save(r);
+        }
+    }
+
+    /** Lich su thong bao da qua (mot phan da doc) de chuong thong bao co du lieu that. */
+    private void notificationHistory(LocalDate today) {
+        notice("KIEM_KE", ThongBaoService.WARNING, "Kết quả kiểm kê Kệ B1: có chênh lệch",
+            "Thiếu 2 thiết bị, thừa 2 mã so với sổ sách. Cần xác minh và lập biên bản xử lý.", "kiem-ke", null,
+            "MANAGER,ADMIN", today.minusDays(10).atTime(16, 40), "truongkho");
+        notice("KIEM_KE", ThongBaoService.SUCCESS, "Kết quả kiểm kê Kệ A1: khớp sổ sách",
+            "Toàn bộ thiết bị trên kệ khớp với sổ sách.", "kiem-ke", null, "MANAGER,ADMIN",
+            today.minusDays(35).atTime(11, 5), "truongkho", "admin");
+        notice("CHUNG_TU", ThongBaoService.INFO, "Phiếu xuất bị hủy",
+            "Một phiếu xuất ONT đã bị hủy do khách hàng hủy hẹn lắp đặt, thiết bị đã về kho.", "phieu-xuat", null,
+            "MANAGER,WAREHOUSE", today.minusDays(2).atTime(12, 10), "truongkho");
+        notice("YEU_CAU", ThongBaoService.ERROR, "Yêu cầu cấp Router bị từ chối",
+            "Lý do: thiết bị dự phòng đã đủ tại tổ, không cấp thêm.", "yeu-cau", "kythuat01", null,
+            today.minusDays(6).atTime(16, 25), "kythuat01");
+        notice("YEU_CAU", ThongBaoService.SUCCESS, "Yêu cầu đã được duyệt",
+            "Yêu cầu module quang và switch cho dự án nâng cấp trạm đã được duyệt, chờ thủ kho xuất.", "yeu-cau",
+            "kythuat03", null, today.minusDays(1).atTime(14, 6));
+        notice("YEU_CAU", ThongBaoService.INFO, "Cần xuất kho theo yêu cầu đã duyệt",
+            "Yêu cầu của Hoàng Thị Mai (Tổ Hạ tầng mạng) đã được duyệt, vui lòng lập phiếu xuất.", "phieu-xuat", null,
+            "WAREHOUSE", today.minusDays(1).atTime(14, 6));
+        notice("HE_THONG", ThongBaoService.INFO, "Tài khoản kythuat04 đã bị vô hiệu hóa",
+            "Nhân viên Vũ Đình Khánh nghỉ việc. Thiết bị đang giữ cần được thu hồi.", "tai-khoan", null, "ADMIN",
+            today.minusDays(20).atTime(9, 0), "admin");
     }
 
     private void pendingRequests(LocalDate today) {

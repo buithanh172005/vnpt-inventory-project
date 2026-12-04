@@ -134,7 +134,7 @@ function BaoHanh() {
       <Card className="panel" title={`Sắp hết bảo hành (${data?.sapHetHan?.length ?? 0})`} extra={<Button size="small" icon={<DownloadOutlined />} disabled={!data} onClick={() => ex(data.sapHetHan, 'Thiet_bi_sap_het_bao_hanh')}>Excel</Button>}>
         <Table size="small" rowKey="id" loading={loading} dataSource={data?.sapHetHan || []} columns={cols} scroll={{ x: 760 }} pagination={{ pageSize: 10 }} />
       </Card>
-      <Card className="panel" title={`Đã hết bảo hành trong 12 tháng qua (${data?.daHetHan?.length ?? 0})`} extra={<Button size="small" icon={<DownloadOutlined />} disabled={!data} onClick={() => ex(data.daHetHan, 'Thiet_bi_het_bao_hanh')}>Excel</Button>}>
+      <Card className="panel" title={`Đã hết bảo hành trong 12 tháng qua (${data?.tongDaHetHan ?? data?.daHetHan?.length ?? 0}${data && data.tongDaHetHan > data.daHetHan.length ? `, hiển thị ${data.daHetHan.length} gần nhất` : ''})`} extra={<Button size="small" icon={<DownloadOutlined />} disabled={!data} onClick={() => ex(data.daHetHan, 'Thiet_bi_het_bao_hanh')}>Excel</Button>}>
         <Table size="small" rowKey="id" loading={loading} dataSource={data?.daHetHan || []} columns={cols} scroll={{ x: 760 }} pagination={{ pageSize: 10 }} />
       </Card>
     </>

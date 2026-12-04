@@ -17,6 +17,7 @@ const SERIES = [
   { key: 'thuHoi', label: 'Thu hồi', color: '#00b894' },
 ];
 const AXIS = { fontSize: 12, fill: '#64748b' };
+const ANIM = !window.__VNPT_LITE__;
 
 function Tip({ active, payload, label, unit = 'thiết bị' }) {
   if (!active || !payload?.length) return null;
@@ -135,9 +136,9 @@ export default function Dashboard() {
                       <XAxis dataKey="thang" tick={AXIS} tickLine={false} axisLine={{ stroke: '#e2e8f0' }} interval={isMobile ? 'preserveStartEnd' : 0} tickFormatter={(v) => (isMobile ? `T${Number(v.slice(0, 2))}` : v)} />
                       <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} />
                       <Tooltip content={<Tip />} cursor={{ fill: 'rgba(16,96,176,0.06)' }} />
-                      <Bar dataKey="nhap" name="Nhập kho" fill={SERIES[0].color} radius={[4, 4, 0, 0]} maxBarSize={22} animationDuration={900} />
-                      <Bar dataKey="xuat" name="Xuất cấp phát" fill={SERIES[1].color} radius={[4, 4, 0, 0]} maxBarSize={22} animationDuration={900} />
-                      <Line dataKey="thuHoi" name="Thu hồi" stroke={SERIES[2].color} strokeWidth={2} dot={{ r: 4, strokeWidth: 2, stroke: '#fff', fill: SERIES[2].color }} activeDot={{ r: 6 }} animationDuration={1100} />
+                      <Bar dataKey="nhap" name="Nhập kho" fill={SERIES[0].color} radius={[4, 4, 0, 0]} maxBarSize={22} isAnimationActive={ANIM} animationDuration={900} />
+                      <Bar dataKey="xuat" name="Xuất cấp phát" fill={SERIES[1].color} radius={[4, 4, 0, 0]} maxBarSize={22} isAnimationActive={ANIM} animationDuration={900} />
+                      <Line dataKey="thuHoi" name="Thu hồi" stroke={SERIES[2].color} strokeWidth={2} dot={{ r: 4, strokeWidth: 2, stroke: '#fff', fill: SERIES[2].color }} activeDot={{ r: 6 }} isAnimationActive={ANIM} animationDuration={1100} />
                     </ComposedChart>
                   </ResponsiveContainer>
                 </div>
@@ -153,7 +154,7 @@ export default function Dashboard() {
                 <div className="chart-wrap short" style={{ position: 'relative' }}>
                   <ResponsiveContainer>
                     <PieChart>
-                      <Pie data={donut} dataKey="value" nameKey="name" innerRadius="62%" outerRadius="88%" paddingAngle={1.5} stroke="#fff" strokeWidth={2} animationDuration={900}>
+                      <Pie data={donut} dataKey="value" nameKey="name" innerRadius="62%" outerRadius="88%" paddingAngle={1.5} stroke="#fff" strokeWidth={2} isAnimationActive={ANIM} animationDuration={900}>
                         {donut.map((x) => <Cell key={x.key} fill={x.color} />)}
                       </Pie>
                       <Tooltip content={<Tip />} />
@@ -218,7 +219,7 @@ export default function Dashboard() {
                       <Tooltip content={<Tip />} cursor={{ fill: 'rgba(16,96,176,0.05)' }} />
                       {STATUS_ORDER.map((k, i) => (
                         <Bar key={k} dataKey={k} name={DEVICE_STATUS[k].label} stackId="a" fill={DEVICE_STATUS[k].hex} stroke="#fff" strokeWidth={1}
-                          radius={i === STATUS_ORDER.length - 1 ? [0, 4, 4, 0] : 0} animationDuration={900} />
+                          radius={i === STATUS_ORDER.length - 1 ? [0, 4, 4, 0] : 0} isAnimationActive={ANIM} animationDuration={900} />
                       ))}
                     </BarChart>
                   </ResponsiveContainer>
@@ -255,7 +256,7 @@ export default function Dashboard() {
                     <YAxis type="category" dataKey="donVi" tick={{ fontSize: 11.5, fill: '#334155' }} tickLine={false} axisLine={false} width={isMobile ? 130 : 160} />
                     <Tooltip content={<Tip />} cursor={{ fill: 'rgba(16,96,176,0.05)' }} />
                     <Bar dataKey="soLuong" name="Đang sử dụng" fill="#257de0" radius={[0, 4, 4, 0]} maxBarSize={16}
-                      label={{ position: 'right', fontSize: 12, fill: '#334155' }} animationDuration={900} />
+                      label={{ position: 'right', fontSize: 12, fill: '#334155' }} isAnimationActive={ANIM} animationDuration={900} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

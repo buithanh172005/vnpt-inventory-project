@@ -39,6 +39,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 users.findByTenDangNhap(username)
                     .filter(u -> Boolean.TRUE.equals(u.getKichHoat()))
                     .ifPresent(u -> {
+                        // Luu tai khoan vao request de cac lop sau khong phai truy van CSDL lai
+                        req.setAttribute(CurrentUser.REQUEST_ATTR, u);
                         var auth = new UsernamePasswordAuthenticationToken(u.getTenDangNhap(), null,
                             List.of(new SimpleGrantedAuthority("ROLE_" + u.getVaiTro())));
                         SecurityContextHolder.getContext().setAuthentication(auth);

@@ -3,6 +3,16 @@ import { Button, Input, Modal, Space, Typography } from 'antd';
 import { CameraOutlined, ScanOutlined } from '@ant-design/icons';
 import { normSerial } from '../utils/format';
 
+function stopScanner(s) {
+  try {
+    if (s.isScanning) {
+      s.stop().catch(() => {}).finally(() => { try { s.clear(); } catch { /* bo qua */ } });
+    } else {
+      s.clear();
+    }
+  } catch { /* bo qua */ }
+}
+
 /**
  * Hop quet camera (QR + ma vach CODE128/EAN). Dung duoc tren dien thoai (can HTTPS) va may tinh co webcam.
  * continuous: quet lien tuc nhieu thiet bi; moi ma chi nhan 1 lan trong 2 giay.
@@ -28,6 +38,12 @@ export function CameraScanner({ open, onClose, onResult, continuous = true, titl
     (async () => {
       try {
         const mod = await import('html5-qrcode');
+        // Hop thoai co hieu ung mo ra: doi khung video duoc gan vao trang (toi da 3 giay) roi moi bat camera
+        const t0 = Date.now();
+        while (!cancelled && !document.getElementById(boxId)) {
+          if (Date.now() - t0 > 3000) throw new Error('Không khởi tạo được khung camera, vui lòng đóng và mở lại');
+          await new Promise((r) => setTimeout(r, 50));
+        }
         if (cancelled) return;
         const { Html5Qrcode, Html5QrcodeSupportedFormats: F } = mod;
         const scanner = new Html5Qrcode(boxId, {
@@ -35,6 +51,7 @@ export function CameraScanner({ open, onClose, onResult, continuous = true, titl
           verbose: false,
         });
         scannerRef.current = scanner;
+        if (cancelled) return;
         await scanner.start(
           { facingMode: 'environment' },
           { fps: 12, qrbox: (w, h) => ({ width: Math.min(w, 320) * 0.9, height: Math.min(h, 220) * 0.8 }) },
@@ -49,6 +66,8 @@ export function CameraScanner({ open, onClose, onResult, continuous = true, titl
           },
           () => {},
         );
+        // Hop thoai bi dong trong luc camera dang khoi dong -> tat camera ngay
+        if (cancelled) stopScanner(scanner);
       } catch (e) {
         const msg = String(e?.message || e || '');
         if (!window.isSecureContext) {
@@ -66,20 +85,17 @@ export function CameraScanner({ open, onClose, onResult, continuous = true, titl
       cancelled = true;
       const s = scannerRef.current;
       scannerRef.current = null;
-      if (s) {
-        s.stop().catch(() => {}).finally(() => { try { s.clear(); } catch { /* bo qua */ } });
-      }
+      if (s) stopScanner(s);
     };
   }, [open, continuous, boxId]);
 
   return (
     <Modal open={open} onCancel={onClose} footer={null} title={<Space><CameraOutlined />{title}</Space>}
       destroyOnHidden centered width={460} className="scanner-modal">
-      {error ? (
-        <div className="scanner-error">{error}</div>
-      ) : (
+      {error && <div className="scanner-error">{error}</div>}
+      <div id={boxId} className="scanner-box" style={error ? { display: 'none' } : undefined} />
+      {!error && (
         <>
-          <div id={boxId} className="scanner-box" />
           <div className="scanner-hint">
             Đưa mã QR hoặc mã vạch Serial vào khung. {continuous ? 'Có thể quét liên tục nhiều thiết bị.' : ''}
           </div>

@@ -7,12 +7,16 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
 
 /**
  * Lay nguoi dung dang dang nhap tu token (khong tin du lieu "nguoiTao" do giao dien gui len).
  */
 @Component
 public class CurrentUser {
+
+    public static final String REQUEST_ATTR = "vnpt.currentUser";
 
     private final TaiKhoanRepository users;
 
@@ -28,8 +32,22 @@ public class CurrentUser {
         return auth.getName();
     }
 
+    /** Tai khoan da nap san trong request (bo loc JWT), tranh truy van CSDL lap lai. */
+    private TaiKhoan cached(String name) {
+        RequestAttributes ra = RequestContextHolder.getRequestAttributes();
+        if (ra != null && ra.getAttribute(REQUEST_ATTR, RequestAttributes.SCOPE_REQUEST) instanceof TaiKhoan u
+            && u.getTenDangNhap().equals(name)) {
+            return u;
+        }
+        return null;
+    }
+
     public TaiKhoan get() {
         String name = username();
+        TaiKhoan c = name == null ? null : cached(name);
+        if (c != null) {
+            return c;
+        }
         if (name == null) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Phiên đăng nhập không hợp lệ");
         }
@@ -42,6 +60,11 @@ public class CurrentUser {
         String name = username();
         if (name == null) {
             return "Hệ thống";
+        }
+        TaiKhoan c = cached(name);
+        if (c != null) {
+            return c.getHoTen() == null || c.getHoTen().isBlank() ? c.getTenDangNhap()
+                : c.getHoTen() + " (" + c.getTenDangNhap() + ")";
         }
         return users.findByTenDangNhap(name)
             .map(u -> u.getHoTen() == null || u.getHoTen().isBlank() ? u.getTenDangNhap()

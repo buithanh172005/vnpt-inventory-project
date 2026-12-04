@@ -57,6 +57,11 @@ export function CountUp({ value, format = fmtNum, duration = 900 }) {
   const from = useRef(0);
   useEffect(() => {
     const target = Number(value || 0);
+    if (window.__VNPT_LITE__) {
+      from.current = target;
+      const id = requestAnimationFrame(() => setV(target));
+      return () => cancelAnimationFrame(id);
+    }
     const start = performance.now();
     const begin = from.current;
     let raf;
