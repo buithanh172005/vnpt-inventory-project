@@ -1,45 +1,72 @@
 package com.vnpt.inventory.model;
+
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/** Thiet bi duoc quan ly theo Serial (moi thiet bi la mot ban ghi). */
 @Entity
-@Table(name = "thiet_bi")
+@Table(name = "thiet_bi", indexes = {
+    @Index(name = "idx_thiet_bi_trang_thai", columnList = "trang_thai"),
+    @Index(name = "idx_thiet_bi_model", columnList = "model_id")
+})
+@Getter
+@Setter
+@NoArgsConstructor
 public class ThietBi {
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-    @Column(name = "ma_thiet_bi", nullable = false) private String maThietBi;
-    @Column(name = "serial_number", unique = true, nullable = false) private String serialNumber;
-    @Column(name = "ten_thiet_bi", nullable = false) private String tenThietBi;
-    @Column(name = "loai_thiet_bi", nullable = false) private String loaiThietBi;
-    @Column(name = "trang_thai", nullable = false) private String trangThai;
-    @Column(name = "vi_tri_kho") private String viTriKho;
-    @Column(name = "han_bao_hanh") private LocalDate hanBaoHanh;
-    @Column(name = "nguoi_dang_giu") private String nguoiDangGiu;
-    @Column(name = "ngay_tao") private LocalDateTime ngayTao = LocalDateTime.now();
-    @Column(name = "nha_cung_cap_id") private Long nhaCungCapId;
 
-    // Getters and Setters
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-    public String getMaThietBi() { return maThietBi; }
-    public void setMaThietBi(String maThietBi) { this.maThietBi = maThietBi; }
-    public String getSerialNumber() { return serialNumber; }
-    public void setSerialNumber(String serialNumber) { this.serialNumber = serialNumber; }
-    public String getTenThietBi() { return tenThietBi; }
-    public void setTenThietBi(String tenThietBi) { this.tenThietBi = tenThietBi; }
-    public String getLoaiThietBi() { return loaiThietBi; }
-    public void setLoaiThietBi(String loaiThietBi) { this.loaiThietBi = loaiThietBi; }
-    public String getTrangThai() { return trangThai; }
-    public void setTrangThai(String trangThai) { this.trangThai = trangThai; }
-    public String getViTriKho() { return viTriKho; }
-    public void setViTriKho(String viTriKho) { this.viTriKho = viTriKho; }
-    public LocalDate getHanBaoHanh() { return hanBaoHanh; }
-    public void setHanBaoHanh(LocalDate hanBaoHanh) { this.hanBaoHanh = hanBaoHanh; }
-    public String getNguoiDangGiu() { return nguoiDangGiu; }
-    public void setNguoiDangGiu(String nguoiDangGiu) { this.nguoiDangGiu = nguoiDangGiu; }
-    public LocalDateTime getNgayTao() { return ngayTao; }
-    public void setNgayTao(LocalDateTime ngayTao) { this.ngayTao = ngayTao; }
-    public Long getNhaCungCapId() { return nhaCungCapId; }
-    public void setNhaCungCapId(Long nhaCungCapId) { this.nhaCungCapId = nhaCungCapId; }
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "ma_thiet_bi", nullable = false)
+    private String maThietBi;
+
+    @Column(name = "serial_number", unique = true, nullable = false)
+    private String serialNumber;
+
+    @Column(name = "ten_thiet_bi", nullable = false)
+    private String tenThietBi;
+
+    @Column(name = "loai_thiet_bi", nullable = false)
+    private String loaiThietBi;
+
+    @Column(name = "trang_thai", nullable = false)
+    private String trangThai;
+
+    @Column(name = "vi_tri_kho")
+    private String viTriKho;
+
+    @Column(name = "han_bao_hanh")
+    private LocalDate hanBaoHanh;
+
+    @Column(name = "nguoi_dang_giu")
+    private String nguoiDangGiu;
+
+    /** Bo phan / don vi dang su dung (khi da cap phat). */
+    @Column(name = "don_vi_su_dung")
+    private String donViSuDung;
+
+    @Column(name = "ngay_tao")
+    private LocalDateTime ngayTao = LocalDateTime.now();
+
+    @Column(name = "nha_cung_cap_id")
+    private Long nhaCungCapId;
+
+    @Column(name = "model_id")
+    private Long modelId;
+
+    @Column(name = "ngay_nhap")
+    private LocalDate ngayNhap;
+
+    @Column(name = "gia_nhap", precision = 15, scale = 0)
+    private BigDecimal giaNhap;
+
+    @Column(name = "ghi_chu", length = 500)
+    private String ghiChu;
 }

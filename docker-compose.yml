@@ -1,0 +1,35 @@
+# Chay thu toan bo he thong tren may ca nhan bang 1 lenh:  docker compose up --build
+# Sau do mo http://localhost:8080
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: vnpt_inventory
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGPORT: 5432
+      PGDATABASE: vnpt_inventory
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      JWT_SECRET: local-dev-secret-key-for-vnpt-inventory-2026
+      SEED_DEMO: "true"
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:

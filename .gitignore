@@ -1,21 +1,22 @@
-﻿.env
+﻿# Bi mat / cau hinh may ca nhan
+.env
 .env.*
 !.env.example
-**/application.properties
-**/application-*.properties
 
+# Build
 **/target/
+**/dist/
+**/node_modules/
 *.class
 *.jar
 
-**/node_modules/
-**/dist/
-
-backup-*/
-backup-dot-*/
-
+# File tam / sao luu
 *.log
-
-# Bao cao kiem tra noi bo
-BAO-CAO-KIEM-TRA.txt
-BAO-CAO-KIEM-TRA-CHUYEN-SAU.txt
+*.zip
+*.bak
+*.backup
+**/ui-backup*/
+**/backup-*/
+.DS_Store
+.idea/
+.vscode/

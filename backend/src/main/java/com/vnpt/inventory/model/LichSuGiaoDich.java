@@ -1,39 +1,51 @@
 package com.vnpt.inventory.model;
+
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
 import java.time.LocalDateTime;
 
+/** Nhat ky moi bien dong cua thiet bi - khong sua, khong xoa (phuc vu kiem toan). */
 @Entity
-@Table(name = "lich_su_giao_dich")
+@Table(name = "lich_su_giao_dich", indexes = {
+    @Index(name = "idx_lsgd_thiet_bi", columnList = "thiet_bi_id"),
+    @Index(name = "idx_lsgd_thoi_gian", columnList = "thoi_gian")
+})
+@Getter
+@Setter
+@NoArgsConstructor
 public class LichSuGiaoDich {
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(name = "thiet_bi_id")
     private Long thietBiId;
 
+    @Column(name = "serial_number")
+    private String serialNumber;
+
     @Column(name = "loai_giao_dich")
     private String loaiGiaoDich;
+
+    @Column(name = "tu_trang_thai")
+    private String tuTrangThai;
+
+    @Column(name = "den_trang_thai")
+    private String denTrangThai;
+
+    @Column(name = "ma_phieu")
+    private String maPhieu;
 
     @Column(name = "nguoi_thuc_hien")
     private String nguoiThucHien;
 
-    @Column(name = "ghi_chu")
+    @Column(name = "ghi_chu", length = 1000)
     private String ghiChu;
 
     @Column(name = "thoi_gian")
     private LocalDateTime thoiGian = LocalDateTime.now();
-
-    // Getters and Setters
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-    public Long getThietBiId() { return thietBiId; }
-    public void setThietBiId(Long thietBiId) { this.thietBiId = thietBiId; }
-    public String getLoaiGiaoDich() { return loaiGiaoDich; }
-    public void setLoaiGiaoDich(String loaiGiaoDich) { this.loaiGiaoDich = loaiGiaoDich; }
-    public String getNguoiThucHien() { return nguoiThucHien; }
-    public void setNguoiThucHien(String nguoiThucHien) { this.nguoiThucHien = nguoiThucHien; }
-    public String getGhiChu() { return ghiChu; }
-    public void setGhiChu(String ghiChu) { this.ghiChu = ghiChu; }
-    public LocalDateTime getThoiGian() { return thoiGian; }
-    public void setThoiGian(LocalDateTime thoiGian) { this.thoiGian = thoiGian; }
 }

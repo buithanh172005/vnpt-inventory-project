@@ -1,34 +1,85 @@
 package com.vnpt.inventory.config;
-import jakarta.servlet.DispatcherType;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.vnpt.inventory.common.GlobalExceptionHandler;
 import com.vnpt.inventory.security.JwtAuthFilter;
-import org.springframework.context.annotation.*; import org.springframework.http.HttpMethod;
+import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity; import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder; import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.web.SecurityFilterChain; import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.web.cors.*; import java.util.List;
-@Configuration @EnableMethodSecurity
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.List;
+
+@Configuration
+@EnableMethodSecurity
 public class SecurityConfig {
- @Bean PasswordEncoder passwordEncoder(){return new BCryptPasswordEncoder();}
- @Bean CorsConfigurationSource corsConfigurationSource(){CorsConfiguration c=new CorsConfiguration();c.setAllowedOriginPatterns(List.of("*"));c.setAllowedMethods(List.of("GET","POST","PUT","PATCH","DELETE","OPTIONS"));c.setAllowedHeaders(List.of("*"));c.setExposedHeaders(List.of("Authorization"));UrlBasedCorsConfigurationSource s=new UrlBasedCorsConfigurationSource();s.registerCorsConfiguration("/**",c);return s;}
- @Bean SecurityFilterChain filterChain(HttpSecurity http,JwtAuthFilter jwt)throws Exception{
-  http.csrf(csrf->csrf.disable()).cors(cors->{}).sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-   .authorizeHttpRequests(a->a
-    
-    .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll().requestMatchers("/api/auth/login","/actuator/health").permitAll()
-    .requestMatchers("/api/admin/**").hasRole("ADMIN")
-    .requestMatchers(HttpMethod.GET,"/api/**").hasAnyRole("ADMIN","WAREHOUSE","TECHNICIAN")
-    .requestMatchers(HttpMethod.POST,"/api/nha-cung-cap","/api/nha-cung-cap/**").hasRole("ADMIN")
-    .requestMatchers(HttpMethod.PUT,"/api/nha-cung-cap","/api/nha-cung-cap/**").hasRole("ADMIN")
-    .requestMatchers(HttpMethod.POST,"/api/phieu-nhap","/api/phieu-nhap/**","/api/phieu-xuat","/api/phieu-xuat/**","/api/phieu-thu-hoi","/api/phieu-thu-hoi/**","/api/thiet-bi","/api/thiet-bi/**").hasAnyRole("ADMIN","WAREHOUSE")
-    .requestMatchers(HttpMethod.PUT,"/api/thiet-bi/*/trang-thai").denyAll()
-    .requestMatchers(HttpMethod.PUT,"/api/**").hasAnyRole("ADMIN","WAREHOUSE")
-    .requestMatchers(HttpMethod.DELETE,"/api/**").hasRole("ADMIN")
-    .anyRequest().authenticated())
-   .addFilterBefore(jwt,UsernamePasswordAuthenticationFilter.class);
-  return http.build();
- }
+
+    private final ObjectMapper mapper;
+
+    public SecurityConfig(ObjectMapper mapper) {
+        this.mapper = mapper;
+    }
+
+    @Bean
+    PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    CorsConfigurationSource corsConfigurationSource(@Value("${app.cors.origins:*}") String origins) {
+        CorsConfiguration c = new CorsConfiguration();
+        List<String> list = Arrays.stream(origins.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
+        c.setAllowedOriginPatterns(list.isEmpty() ? List.of("*") : list);
+        c.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        c.setAllowedHeaders(List.of("*"));
+        c.setMaxAge(3600L);
+        UrlBasedCorsConfigurationSource s = new UrlBasedCorsConfigurationSource();
+        s.registerCorsConfiguration("/api/**", c);
+        return s;
+    }
+
+    @Bean
+    SecurityFilterChain filterChain(HttpSecurity http, JwtAuthFilter jwt) throws Exception {
+        http.csrf(csrf -> csrf.disable())
+            .cors(cors -> { })
+            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .headers(h -> h.frameOptions(f -> f.sameOrigin()))
+            .authorizeHttpRequests(a -> a
+                .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll()
+                .requestMatchers("/api/auth/login").permitAll()
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/**").authenticated()
+                // Giao dien web (file tinh), /actuator/health, /swagger-ui
+                .anyRequest().permitAll())
+            .exceptionHandling(e -> e
+                .authenticationEntryPoint((req, res, ex) ->
+                    write(res, HttpStatus.UNAUTHORIZED, "Phiên đăng nhập đã hết hạn hoặc không hợp lệ. Vui lòng đăng nhập lại.", req.getRequestURI()))
+                .accessDeniedHandler((req, res, ex) ->
+                    write(res, HttpStatus.FORBIDDEN, "Bạn không có quyền thực hiện thao tác này", req.getRequestURI())))
+            .addFilterBefore(jwt, UsernamePasswordAuthenticationFilter.class);
+        return http.build();
+    }
+
+    private void write(HttpServletResponse res, HttpStatus status, String message, String path) throws IOException {
+        res.setStatus(status.value());
+        res.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        res.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        mapper.writeValue(res.getOutputStream(), GlobalExceptionHandler.body(status, message, List.of(), path));
+    }
 }
-
-
-

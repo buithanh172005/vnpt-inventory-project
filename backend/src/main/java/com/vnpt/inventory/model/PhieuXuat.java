@@ -1,12 +1,20 @@
 package com.vnpt.inventory.model;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "phieu_xuat")
+@Getter
+@Setter
+@NoArgsConstructor
 public class PhieuXuat {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -23,39 +31,32 @@ public class PhieuXuat {
     @Column(name = "bo_phan")
     private String boPhan;
 
+    /** LAP_DAT_KH, THAY_THE, DU_PHONG, NOI_BO ... */
     @Column(name = "muc_dich")
     private String mucDich;
+
+    /** Ma khach hang / so hop dong dich vu (khi xuat lap dat cho khach hang). */
+    @Column(name = "khach_hang")
+    private String khachHang;
+
+    @Column(name = "yeu_cau_id")
+    private Long yeuCauId;
 
     @Column(name = "nguoi_tao")
     private String nguoiTao;
 
-    @Column(name = "ghi_chu")
+    @Column(name = "ghi_chu", length = 1000)
     private String ghiChu;
+
+    @Column(name = "so_luong")
+    private Integer soLuong;
+
+    @Column(name = "trang_thai")
+    private String trangThai;
+
+    @Column(name = "ly_do_huy", length = 500)
+    private String lyDoHuy;
 
     @Column(name = "ngay_tao")
     private LocalDateTime ngayTao = LocalDateTime.now();
-
-    @Transient
-    private java.util.List<Long> danhSachThietBiId;
-
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-    public String getMaPhieu() { return maPhieu; }
-    public void setMaPhieu(String v) { maPhieu = v; }
-    public LocalDate getNgayXuat() { return ngayXuat; }
-    public void setNgayXuat(LocalDate v) { ngayXuat = v; }
-    public String getNguoiNhan() { return nguoiNhan; }
-    public void setNguoiNhan(String v) { nguoiNhan = v; }
-    public String getBoPhan() { return boPhan; }
-    public void setBoPhan(String v) { boPhan = v; }
-    public String getMucDich() { return mucDich; }
-    public void setMucDich(String v) { mucDich = v; }
-    public String getNguoiTao() { return nguoiTao; }
-    public void setNguoiTao(String v) { nguoiTao = v; }
-    public String getGhiChu() { return ghiChu; }
-    public void setGhiChu(String v) { ghiChu = v; }
-    public LocalDateTime getNgayTao() { return ngayTao; }
-    public void setNgayTao(LocalDateTime v) { ngayTao = v; }
-    public java.util.List<Long> getDanhSachThietBiId() { return danhSachThietBiId; }
-    public void setDanhSachThietBiId(java.util.List<Long> v) { danhSachThietBiId = v; }
 }

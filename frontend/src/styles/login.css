@@ -1,0 +1,259 @@
+.vnpt-login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 18px;
+  background: linear-gradient(135deg, #eaf1f8 0%, #f8fafc 55%, #e2ecf7 100%);
+}
+
+.vnpt-login-container {
+  width: 100%;
+  max-width: 1020px;
+}
+
+.vnpt-login-shell {
+  display: grid;
+  grid-template-columns: 1.25fr 0.92fr;
+  gap: 24px;
+  align-items: stretch;
+}
+
+.vnpt-login-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  padding: 34px 32px 26px;
+  background: linear-gradient(145deg, #0047a3 0%, #002e6d 55%, #001b44 100%);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 20px 45px rgba(0, 46, 109, 0.2);
+}
+
+.vnpt-hero-bg-glow {
+  position: absolute;
+  top: -70px;
+  left: -60px;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.35), transparent 70%);
+  pointer-events: none;
+}
+
+.vnpt-hero-wave {
+  position: absolute;
+  right: -80px;
+  bottom: -100px;
+  width: 360px;
+  height: 360px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(15, 23, 42, 0.4), transparent 70%);
+  pointer-events: none;
+}
+
+.vnpt-hero-brand {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+}
+
+.vnpt-hero-logo-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+
+.vnpt-hero-copy {
+  position: relative;
+  z-index: 2;
+  margin-top: 18px;
+}
+
+.vnpt-hero-copy h1 {
+  margin: 0;
+  font-size: clamp(26px, 2.8vw, 34px);
+  font-weight: 700;
+  color: #dbeafe;
+  line-height: 1.2;
+}
+
+.vnpt-hero-subtitle {
+  margin: 8px 0 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.vnpt-hero-illustration {
+  position: relative;
+  z-index: 2;
+  margin: 8px auto;
+  width: 100%;
+  max-width: 370px;
+}
+
+.vnpt-hero-illustration svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.vnpt-hero-footer {
+  position: relative;
+  z-index: 2;
+  font-size: 13px;
+  color: #bfdbfe;
+  font-weight: 400;
+}
+
+.vnpt-login-right {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.vnpt-login-card {
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 34px 30px 26px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 18px 40px rgba(15, 35, 66, 0.08);
+}
+
+.vnpt-login-card-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: #0047a3;
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+
+.vnpt-login-card-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #0066cc;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+
+.vnpt-login-heading {
+  text-align: center;
+  margin-bottom: 22px;
+}
+
+.vnpt-login-heading h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.vnpt-login-heading p {
+  margin: 5px 0 0;
+  font-size: 12.5px;
+  color: #64748b;
+  font-weight: 400;
+}
+
+.vnpt-login-card .ant-input-affix-wrapper {
+  height: 44px;
+  border-radius: 10px !important;
+  background: #f8fafc;
+  border-color: #dbe3ee;
+}
+
+.vnpt-login-submit {
+  height: 44px !important;
+  border-radius: 10px !important;
+  font-weight: 600 !important;
+  margin-top: 4px;
+  background: linear-gradient(180deg, #0066cc 0%, #0047a3 100%) !important;
+  border: none !important;
+}
+
+.vnpt-login-security {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.vnpt-login-security .anticon {
+  color: #16a34a;
+}
+
+.vnpt-login-footer {
+  text-align: center;
+  margin-top: 14px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+@media (max-width: 860px) {
+  .vnpt-login-shell {
+    grid-template-columns: 1fr;
+    max-width: 450px;
+    margin: 0 auto;
+  }
+  .vnpt-login-hero {
+    padding: 24px 20px;
+  }
+}
+
+@media (max-width: 768px) {
+  .vnpt-header {
+    padding: 0 12px !important;
+  }
+  .vnpt-user-text {
+    display: none;
+  }
+  .vnpt-content {
+    padding: 16px !important;
+  }
+}
+
+/* ---- Logo VNPT ---- */
+.vnpt-hero-logo-mark,
+.vnpt-login-card-icon {
+  background: #fff !important;
+  padding: 4px;
+  box-shadow: 0 4px 14px rgba(16, 96, 176, 0.25);
+}
+.vnpt-hero-logo-mark { width: 44px; height: 44px; border-radius: 12px; }
+.vnpt-login-card-icon { width: 40px; height: 40px; border-radius: 10px; }
+.vnpt-hero-logo-mark img,
+.vnpt-login-card-icon img { width: 100%; height: 100%; object-fit: contain; }
+.vnpt-login-demo { margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: #f1f6fc; font-size: 12px; color: #475569; }
+.vnpt-login-demo b { color: #1060b0; }
+.vnpt-login-demo .accts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.vnpt-login-demo .accts button { border: 1px solid #cfe0f3; background: #fff; border-radius: 999px; padding: 2px 10px; cursor: pointer; font-size: 12px; color: #1060b0; transition: all .2s; }
+.vnpt-login-demo .accts button:hover { background: #1060b0; color: #fff; }
+
+@media (max-width: 768px) {
+  .vnpt-hero-illustration { display: none; }
+  .vnpt-login-hero { min-height: auto !important; padding-bottom: 22px !important; }
+}

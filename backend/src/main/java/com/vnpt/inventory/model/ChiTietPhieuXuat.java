@@ -1,10 +1,17 @@
 package com.vnpt.inventory.model;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
-@Table(name = "chi_tiet_phieu_xuat")
+@Table(name = "chi_tiet_phieu_xuat", indexes = @Index(name = "idx_ctpx_phieu", columnList = "phieu_xuat_id"))
+@Getter
+@Setter
+@NoArgsConstructor
 public class ChiTietPhieuXuat {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -15,10 +22,12 @@ public class ChiTietPhieuXuat {
     @Column(name = "thiet_bi_id", nullable = false)
     private Long thietBiId;
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-    public Long getPhieuXuatId() { return phieuXuatId; }
-    public void setPhieuXuatId(Long v) { phieuXuatId = v; }
-    public Long getThietBiId() { return thietBiId; }
-    public void setThietBiId(Long v) { thietBiId = v; }
+    @Column(name = "serial_number")
+    private String serialNumber;
+
+    public ChiTietPhieuXuat(Long phieuXuatId, Long thietBiId, String serialNumber) {
+        this.phieuXuatId = phieuXuatId;
+        this.thietBiId = thietBiId;
+        this.serialNumber = serialNumber;
+    }
 }
