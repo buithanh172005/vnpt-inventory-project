@@ -201,8 +201,13 @@ body {
 /* Quet ma */
 .scan-input input { font-family: 'JetBrains Mono', monospace; font-size: 15px; }
 .scan-help { display: block; font-size: 12px; margin-top: 6px; }
-.scanner-box { width: 100%; min-height: 260px; border-radius: 12px; overflow: hidden; background: #0f172a; }
-.scanner-box video { width: 100% !important; object-fit: cover; }
+.scanner-view { position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: #0f172a; }
+.scanner-view video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scanner-frame { position: absolute; left: 4%; right: 4%; top: 20%; bottom: 20%; border: 2px solid rgba(255,255,255,.9); border-radius: 10px;
+  box-shadow: 0 0 0 999px rgba(15,23,42,.35); pointer-events: none; }
+.scanner-frame span { position: absolute; left: 6%; right: 6%; top: 50%; height: 2px; background: #ef4444; box-shadow: 0 0 8px #ef4444; animation: scanLine 1.8s ease-in-out infinite alternate; }
+@keyframes scanLine { from { transform: translateY(-40px); } to { transform: translateY(40px); } }
+.scanner-torch { position: absolute; right: 10px; bottom: 10px; }
 .scanner-hint { text-align: center; color: var(--ink-3); font-size: 13px; margin-top: 10px; }
 .scanner-last { text-align: center; margin-top: 6px; color: var(--ok); }
 .scanner-error { padding: 16px; border-radius: 10px; background: #fff7ed; color: #9a3412; line-height: 1.6; }

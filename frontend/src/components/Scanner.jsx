@@ -1,28 +1,23 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Input, Modal, Space, Typography } from 'antd';
-import { CameraOutlined, ScanOutlined } from '@ant-design/icons';
+import { BulbOutlined, CameraOutlined, PictureOutlined, ScanOutlined } from '@ant-design/icons';
+import { decodeImageFile, decodeSource, pickSerial } from '../utils/barcode';
 import { normSerial } from '../utils/format';
 
-function stopScanner(s) {
-  try {
-    if (s.isScanning) {
-      s.stop().catch(() => {}).finally(() => { try { s.clear(); } catch { /* bo qua */ } });
-    } else {
-      s.clear();
-    }
-  } catch { /* bo qua */ }
-}
-
 /**
- * Hop quet camera (QR + ma vach CODE128/EAN). Dung duoc tren dien thoai (can HTTPS) va may tinh co webcam.
- * continuous: quet lien tuc nhieu thiet bi; moi ma chi nhan 1 lan trong 2 giay.
+ * Hop quet camera: ma vach 1 chieu (Code128, Code39, EAN, UPC, ITF...) va ma 2 chieu (QR, DataMatrix, PDF417).
+ * Giai ma o do phan giai goc cua camera, ho tro tem nhieu ma (tu bo qua MAC), den flash va doc tu anh chup.
+ * continuous: quet lien tuc nhieu thiet bi; moi ma chi nhan 1 lan trong 2,5 giay.
  */
 export function CameraScanner({ open, onClose, onResult, continuous = true, title = 'Quét mã thiết bị' }) {
-  const boxId = `scan-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-  const scannerRef = useRef(null);
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+  const photoRef = useRef(null);
   const lastRef = useRef({ code: '', t: 0 });
   const [error, setError] = useState('');
   const [last, setLast] = useState('');
+  const [torch, setTorch] = useState(null); // null = khong ho tro
+  const [busy, setBusy] = useState(false);
   const cbRef = useRef(onResult);
   const closeRef = useRef(onClose);
   useEffect(() => {
@@ -30,79 +25,137 @@ export function CameraScanner({ open, onClose, onResult, continuous = true, titl
     closeRef.current = onClose;
   });
 
+  const emit = useCallback((codes) => {
+    const code = pickSerial(codes);
+    if (!code) return false;
+    const now = Date.now();
+    if (code === lastRef.current.code && now - lastRef.current.t < 2500) return true;
+    lastRef.current = { code, t: now };
+    setLast(code);
+    cbRef.current?.(code);
+    if (!continuous) closeRef.current?.();
+    return true;
+  }, [continuous]);
+
   useEffect(() => {
     if (!open) return undefined;
     let cancelled = false;
+    let timer;
     setError('');
     setLast('');
+    setTorch(null);
+    const canvas = document.createElement('canvas');
     (async () => {
       try {
-        const mod = await import('html5-qrcode');
-        // Hop thoai co hieu ung mo ra: doi khung video duoc gan vao trang (toi da 3 giay) roi moi bat camera
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error(window.isSecureContext ? 'NotFound' : 'Insecure');
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        });
+        if (cancelled) { stream.getTracks().forEach((t) => t.stop()); return; }
+        streamRef.current = stream;
+        const track = stream.getVideoTracks()[0];
+        try {
+          const caps = track.getCapabilities?.() || {};
+          if (caps.focusMode?.includes('continuous')) await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+          if (caps.torch) setTorch(false);
+        } catch { /* camera khong ho tro tuy chinh */ }
         const t0 = Date.now();
-        while (!cancelled && !document.getElementById(boxId)) {
+        while (!cancelled && !videoRef.current) {
           if (Date.now() - t0 > 3000) throw new Error('Không khởi tạo được khung camera, vui lòng đóng và mở lại');
           await new Promise((r) => setTimeout(r, 50));
         }
         if (cancelled) return;
-        const { Html5Qrcode, Html5QrcodeSupportedFormats: F } = mod;
-        const scanner = new Html5Qrcode(boxId, {
-          formatsToSupport: [F.QR_CODE, F.CODE_128, F.CODE_39, F.EAN_13, F.DATA_MATRIX],
-          verbose: false,
-        });
-        scannerRef.current = scanner;
-        if (cancelled) return;
-        await scanner.start(
-          { facingMode: 'environment' },
-          { fps: 12, qrbox: (w, h) => ({ width: Math.min(w, 320) * 0.9, height: Math.min(h, 220) * 0.8 }) },
-          (text) => {
-            const code = normSerial(text);
-            const now = Date.now();
-            if (code === lastRef.current.code && now - lastRef.current.t < 2000) return;
-            lastRef.current = { code, t: now };
-            setLast(code);
-            cbRef.current?.(code);
-            if (!continuous) closeRef.current?.();
-          },
-          () => {},
-        );
-        // Hop thoai bi dong trong luc camera dang khoi dong -> tat camera ngay
-        if (cancelled) stopScanner(scanner);
+        const v = videoRef.current;
+        v.srcObject = stream;
+        await v.play().catch(() => {});
+        let n = 0;
+        const tick = async () => {
+          if (cancelled) return;
+          if (v.readyState >= 2 && v.videoWidth) {
+            // Xen ke 2 cach doc moi khung hinh: "wide" (QR, ma lon) va "fine" (ma vach manh, phong to) de may yeu khong bi nang
+            const codes = await decodeSource(v, v.videoWidth, v.videoHeight, [n++ % 2 ? 'fine' : 'wide'], canvas);
+            if (codes.length) emit(codes);
+          }
+          if (!cancelled) timer = setTimeout(tick, 80);
+        };
+        tick();
       } catch (e) {
-        const msg = String(e?.message || e || '');
-        if (!window.isSecureContext) {
-          setError('Trình duyệt chỉ cho phép mở camera trên kết nối HTTPS. Hãy truy cập bằng địa chỉ https:// (bản đã deploy) hoặc dùng máy quét / nhập tay.');
-        } else if (/Permission|NotAllowed/i.test(msg)) {
-          setError('Bạn chưa cấp quyền camera. Vào cài đặt trình duyệt → Quyền trang web → Camera → Cho phép, rồi thử lại.');
-        } else if (/NotFound|Requested device not found/i.test(msg)) {
-          setError('Không tìm thấy camera trên thiết bị này. Có thể dùng máy quét mã vạch hoặc nhập Serial bằng tay.');
+        const msg = String(e?.name || '') + ' ' + String(e?.message || e || '');
+        if (!window.isSecureContext || /Insecure/.test(msg)) {
+          setError('Trình duyệt chỉ cho phép mở camera trên kết nối HTTPS. Hãy truy cập bằng địa chỉ https:// hoặc dùng máy quét / nhập tay.');
+        } else if (/NotAllowed|Permission/i.test(msg)) {
+          setError('Bạn chưa cấp quyền camera. Vào cài đặt trình duyệt → Quyền trang web → Camera → Cho phép, rồi mở lại.');
+        } else if (/NotFound|Overconstrained|DevicesNotFound/i.test(msg)) {
+          setError('Không tìm thấy camera trên thiết bị này. Có thể dùng "Chọn ảnh có mã", máy quét mã vạch hoặc nhập Serial.');
+        } else if (/NotReadable|TrackStart/i.test(msg)) {
+          setError('Camera đang được ứng dụng khác sử dụng. Hãy đóng ứng dụng đó (Zalo, camera...) rồi thử lại.');
         } else {
-          setError(`Không mở được camera: ${msg || 'lỗi không xác định'}`);
+          setError(`Không mở được camera: ${e?.message || 'lỗi không xác định'}`);
         }
       }
     })();
     return () => {
       cancelled = true;
-      const s = scannerRef.current;
-      scannerRef.current = null;
-      if (s) stopScanner(s);
+      clearTimeout(timer);
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+      const v = videoRef.current;
+      if (v) v.srcObject = null;
     };
-  }, [open, continuous, boxId]);
+  }, [open, emit]);
+
+  const toggleTorch = async () => {
+    const track = streamRef.current?.getVideoTracks()[0];
+    if (!track) return;
+    try {
+      await track.applyConstraints({ advanced: [{ torch: !torch }] });
+      setTorch(!torch);
+    } catch { setTorch(null); }
+  };
+
+  const fromPhoto = async (file) => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      const codes = await decodeImageFile(file);
+      if (!codes.length || !emit(codes)) {
+        setLast('');
+        setError('');
+        Modal.warning({ title: 'Không đọc được mã trong ảnh', content: 'Chụp gần hơn, đủ sáng, mã vạch nằm ngang và không bị lóa rồi thử lại.' });
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <Modal open={open} onCancel={onClose} footer={null} title={<Space><CameraOutlined />{title}</Space>}
-      destroyOnHidden centered width={460} className="scanner-modal">
-      {error && <div className="scanner-error">{error}</div>}
-      <div id={boxId} className="scanner-box" style={error ? { display: 'none' } : undefined} />
-      {!error && (
-        <>
-          <div className="scanner-hint">
-            Đưa mã QR hoặc mã vạch Serial vào khung. {continuous ? 'Có thể quét liên tục nhiều thiết bị.' : ''}
-          </div>
-          {last && <div className="scanner-last">Vừa quét: <b className="mono">{last}</b></div>}
-        </>
+      destroyOnHidden centered width={480} className="scanner-modal">
+      {error ? (
+        <div className="scanner-error">{error}</div>
+      ) : (
+        <div className="scanner-view">
+          <video ref={videoRef} playsInline muted autoPlay />
+          <div className="scanner-frame"><span /></div>
+          {torch !== null && (
+            <Button className="scanner-torch" shape="circle" type={torch ? 'primary' : 'default'} icon={<BulbOutlined />} onClick={toggleTorch} title="Đèn flash" />
+          )}
+        </div>
       )}
-      <Button block onClick={onClose} style={{ marginTop: 12 }}>Xong</Button>
+      <div className="scanner-hint">
+        Đưa mã vạch (Serial) hoặc mã QR vào giữa khung, giữ cách 10-20 cm cho rõ nét.
+        Tem có nhiều mã: hệ thống tự bỏ qua mã MAC.{continuous ? ' Có thể quét liên tục nhiều thiết bị.' : ''}
+      </div>
+      {last && <div className="scanner-last">Vừa quét: <b className="mono">{last}</b></div>}
+      <Space.Compact block style={{ marginTop: 12 }}>
+        <Button block icon={<PictureOutlined />} loading={busy} onClick={() => photoRef.current?.click()}>Chọn ảnh có mã</Button>
+        <Button block type="primary" onClick={onClose}>Xong</Button>
+      </Space.Compact>
+      <input ref={photoRef} type="file" accept="image/*" capture="environment" hidden
+        onChange={(e) => { fromPhoto(e.target.files?.[0]); e.target.value = ''; }} />
     </Modal>
   );
 }
