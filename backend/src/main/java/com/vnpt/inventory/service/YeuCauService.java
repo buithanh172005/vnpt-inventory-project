@@ -294,7 +294,7 @@ public class YeuCauService {
         y.setMaThamChieu(maDon);
         y.setNguoiYeuCau(ktv != null ? ktv.getTenDangNhap() : "he-thong-lap-dat");
         y.setHoTenNguoiYeuCau(ktv != null ? ktv.tenHienThi() : "Hệ thống quản lý lắp đặt");
-        y.setBoPhan(!Texts.blank(req.boPhan()) ? req.boPhan().trim() : (ktv != null ? ktv.getBoPhan() : "Trung tâm Kỹ thuật"));
+        y.setBoPhan(!Texts.blank(req.boPhan()) ? req.boPhan().trim() : (ktv != null ? ktv.getBoPhan() : "Trung tâm Viễn thông Kiến An"));
         y.setMucDich("Lắp đặt cho khách hàng" + (Texts.blank(req.goiCuoc()) ? "" : " - gói " + req.goiCuoc().trim()));
         y.setKhachHang(Texts.clean(req.khachHang()));
         y.setNgayCan(req.ngayHen());

@@ -98,8 +98,8 @@ public class DemoDataSeeder implements ApplicationRunner {
     private String TRUONG_KHO;
 
     private static final String[] DON_VI = {
-        "Tổ Kỹ thuật Địa bàn 1", "Tổ Kỹ thuật Địa bàn 2", "Tổ Kỹ thuật Địa bàn 3",
-        "Tổ Hạ tầng mạng", "Trung tâm Điều hành mạng", "Phòng KH Doanh nghiệp"};
+        "Tổ Kỹ thuật Kiến An 1", "Tổ Kỹ thuật Kiến An 2", "Tổ Kỹ thuật Phù Liễn",
+        "Tổ Hạ tầng mạng", "Đài Điều hành mạng Kiến An", "Phòng KH Doanh nghiệp"};
     private static final double[] DON_VI_W = {0.22, 0.22, 0.18, 0.15, 0.08, 0.15};
     private static final String[][] NGUOI_NHAN = {
         {"Lê Văn Hùng", "Trần Quang Vinh", "Ngô Đức Thắng"},
@@ -278,11 +278,11 @@ public class DemoDataSeeder implements ApplicationRunner {
     private void seedUsers() {
         String[][] list = {
             {"admin", TaiKhoan.ADMIN, "Nguyễn Hoàng Nam", "Phòng Quản trị hệ thống", "nam.nh@vnpt-demo.vn", "0912000001"},
-            {"truongkho", TaiKhoan.MANAGER, "Trần Minh Đức", "Kho Trung tâm", "duc.tm@vnpt-demo.vn", "0912000002"},
-            {"thukho", TaiKhoan.WAREHOUSE, "Nguyễn Thị Lan", "Kho Trung tâm", "lan.nt@vnpt-demo.vn", "0912000003"},
-            {"thukho2", TaiKhoan.WAREHOUSE, "Phạm Văn Toàn", "Kho Trung tâm", "toan.pv@vnpt-demo.vn", "0912000004"},
-            {"kythuat01", TaiKhoan.TECHNICIAN, "Lê Văn Hùng", "Tổ Kỹ thuật Địa bàn 1", "hung.lv@vnpt-demo.vn", "0912000005"},
-            {"kythuat02", TaiKhoan.TECHNICIAN, "Đỗ Quốc Bảo", "Tổ Kỹ thuật Địa bàn 2", "bao.dq@vnpt-demo.vn", "0912000006"},
+            {"truongkho", TaiKhoan.MANAGER, "Trần Minh Đức", "Kho vật tư Kiến An", "duc.tm@vnpt-demo.vn", "0912000002"},
+            {"thukho", TaiKhoan.WAREHOUSE, "Nguyễn Thị Lan", "Kho vật tư Kiến An", "lan.nt@vnpt-demo.vn", "0912000003"},
+            {"thukho2", TaiKhoan.WAREHOUSE, "Phạm Văn Toàn", "Kho vật tư Kiến An", "toan.pv@vnpt-demo.vn", "0912000004"},
+            {"kythuat01", TaiKhoan.TECHNICIAN, "Lê Văn Hùng", "Tổ Kỹ thuật Kiến An 1", "hung.lv@vnpt-demo.vn", "0912000005"},
+            {"kythuat02", TaiKhoan.TECHNICIAN, "Đỗ Quốc Bảo", "Tổ Kỹ thuật Kiến An 2", "bao.dq@vnpt-demo.vn", "0912000006"},
             {"kythuat03", TaiKhoan.TECHNICIAN, "Hoàng Thị Mai", "Tổ Hạ tầng mạng", "mai.ht@vnpt-demo.vn", "0912000007"}};
         String hash = encoder.encode(demoPassword);
         for (String[] u : list) {
@@ -338,14 +338,14 @@ public class DemoDataSeeder implements ApplicationRunner {
     }
 
     private void seedCatalog() {
-        NhaCungCap n1 = ncc("Công ty CP Thiết bị Viễn thông Đông Dương", "0301234567", "Nguyễn Văn Phát",
-            "028 3812 4567", "Số 12 Nguyễn Thị Minh Khai, Quận 1, TP.HCM", "kinhdoanh@dongduongtel.vn");
+        NhaCungCap n1 = ncc("Công ty CP Thiết bị Viễn thông Đông Dương", "0201234567", "Nguyễn Văn Phát",
+            "0225 3812 456", "Số 12 Lạch Tray, phường Ngô Quyền, TP. Hải Phòng", "kinhdoanh@dongduongtel.vn");
         NhaCungCap n2 = ncc("Công ty TNHH Giải pháp Mạng Sao Việt", "0109876543", "Trần Thị Hồng",
             "024 3974 1122", "Số 88 Láng Hạ, Đống Đa, Hà Nội", "sales@saovietnet.vn");
-        NhaCungCap n3 = ncc("Công ty CP Công nghệ Viễn thông Phương Nam", "0312345678", "Lê Minh Quân",
-            "028 3930 5566", "Số 45 Cộng Hòa, Tân Bình, TP.HCM", "info@phuongnamtech.vn");
-        NhaCungCap n4 = ncc("Công ty TNHH Hạ tầng Số Hưng Thịnh", "0315556677", "Phạm Đức Anh",
-            "028 3622 7788", "Số 210 Điện Biên Phủ, Bình Thạnh, TP.HCM", "contact@hungthinhdigital.vn");
+        NhaCungCap n3 = ncc("Công ty CP Công nghệ Viễn thông Duyên Hải", "0201345678", "Lê Minh Quân",
+            "0225 3930 556", "Số 45 Trần Nguyên Hãn, phường Lê Chân, TP. Hải Phòng", "info@duyenhaitech.vn");
+        NhaCungCap n4 = ncc("Công ty TNHH Hạ tầng Số Hưng Thịnh", "0202556677", "Phạm Đức Anh",
+            "0225 3622 778", "Số 210 Hùng Vương, phường Hồng Bàng, TP. Hải Phòng", "contact@hungthinhdigital.vn");
         NhaCungCap n5 = ncc("Công ty CP Phân phối Thiết bị Điện - Mạng Ánh Dương", "0108889990", "Võ Thị Thanh",
             "024 3555 6688", "Số 5 Phạm Hùng, Nam Từ Liêm, Hà Nội", "order@anhduongnet.vn");
         List.of(n1, n2, n3, n4, n5).forEach(n -> hangOfSupplier.put(n.getId(), n.getTenNcc()));
@@ -640,8 +640,8 @@ public class DemoDataSeeder implements ApplicationRunner {
             basket.addAll(take("MESH-EW12ST", between(2, 5), d));
             if (rnd.nextDouble() < 0.3) basket.addAll(take(rnd.nextBoolean() ? "SW-C2960X" : "SW-S5735", 1, d));
             if (rnd.nextDouble() < 0.15) basket.addAll(take("RT-ISR4331", 1, d));
-            khachHang = new String[]{"Công ty TNHH Logistics Tân Cảng Xanh", "Trường THPT Nguyễn Du", "Khách sạn Sông Hàn",
-                "Bệnh viện Đa khoa An Phúc", "Công ty CP Dệt may Hòa Bình", "Ngân hàng chi nhánh Bến Thành"}[rnd.nextInt(6)];
+            khachHang = new String[]{"Trường Đại học Hải Phòng", "Trường THPT Kiến An", "Bệnh viện Kiến An",
+                "UBND phường Kiến An", "UBND phường Phù Liễn", "Công ty TNHH Logistics Kiến An"}[rnd.nextInt(6)];
         }
         if (basket.isEmpty()) {
             return;
@@ -1076,7 +1076,7 @@ public class DemoDataSeeder implements ApplicationRunner {
             t.setTenDangNhap("kythuat04");
             t.setVaiTro(TaiKhoan.TECHNICIAN);
             t.setHoTen("Vũ Đình Khánh");
-            t.setBoPhan("Tổ Kỹ thuật Địa bàn 3");
+            t.setBoPhan("Tổ Kỹ thuật Phù Liễn");
             t.setEmail("khanh.vd@vnpt-demo.vn");
             t.setMatKhau(encoder.encode(demoPassword));
             t.setKichHoat(false);
@@ -1135,13 +1135,13 @@ public class DemoDataSeeder implements ApplicationRunner {
 
     private void pendingRequests(LocalDate today) {
         Object[][] list = {
-            {"kythuat01", "Lê Văn Hùng", "Tổ Kỹ thuật Địa bàn 1", TrangThai.YC_CHO_DUYET, 0,
-                new String[]{"ONT-F670L", "MESH-EW12ST"}, new int[]{6, 3}, "Lắp đặt dịch vụ cho khách hàng", "Lô lắp đặt khu đô thị mới - 6 thuê bao"},
-            {"kythuat02", "Đỗ Quốc Bảo", "Tổ Kỹ thuật Địa bàn 2", TrangThai.YC_CHO_DUYET, 2,
-                new String[]{"ONT-GW240", "STB-SMARTBOX"}, new int[]{8, 4}, "Lắp đặt dịch vụ cho khách hàng", "Chung cư Sky Garden - gói Home Combo"},
+            {"kythuat01", "Lê Văn Hùng", "Tổ Kỹ thuật Kiến An 1", TrangThai.YC_CHO_DUYET, 0,
+                new String[]{"ONT-F670L", "MESH-EW12ST"}, new int[]{6, 3}, "Lắp đặt dịch vụ cho khách hàng", "Lô lắp đặt phường Phù Liễn - 6 thuê bao"},
+            {"kythuat02", "Đỗ Quốc Bảo", "Tổ Kỹ thuật Kiến An 2", TrangThai.YC_CHO_DUYET, 2,
+                new String[]{"ONT-GW240", "STB-SMARTBOX"}, new int[]{8, 4}, "Lắp đặt dịch vụ cho khách hàng", "Khu nhà ở Trần Thành Ngọ, P. Kiến An - gói Home Combo"},
             {"kythuat03", "Hoàng Thị Mai", "Tổ Hạ tầng mạng", TrangThai.YC_DA_DUYET, 1,
                 new String[]{"SFP-1G-LX", "SW-S5735"}, new int[]{6, 1}, "Mở rộng / nâng cấp hạ tầng mạng", null},
-            {"kythuat01", "Lê Văn Hùng", "Tổ Kỹ thuật Địa bàn 1", TrangThai.YC_TU_CHOI, 6,
+            {"kythuat01", "Lê Văn Hùng", "Tổ Kỹ thuật Kiến An 1", TrangThai.YC_TU_CHOI, 6,
                 new String[]{"RT-ISR4331"}, new int[]{2}, "Dự phòng", null}};
         for (Object[] r : list) {
             int daysAgo = (Integer) r[4];
@@ -1211,7 +1211,7 @@ public class DemoDataSeeder implements ApplicationRunner {
             .ifPresent(t -> dup.set(dup.size() - 1, t.getSerialNumber()));
         nh.nhanAsn(new com.vnpt.inventory.dto.Requests.AsnRequest("LH" + d + "-002", "PO-DDT-2611-044",
             "Công ty CP Thiết bị Viễn thông Đông Dương",
-            new com.vnpt.inventory.dto.Requests.NccInfo("Công ty CP Thiết bị Viễn thông Đông Dương", "0301234567", null, null, null),
+            new com.vnpt.inventory.dto.Requests.NccInfo("Công ty CP Thiết bị Viễn thông Đông Dương", "0201234567", null, null, null),
             LocalDate.now().minusDays(1), "Giao theo hợp đồng khung 2026",
             List.of(new com.vnpt.inventory.dto.Requests.AsnThung(c1.maThung(), c1.maModel(), null, c1.ngaySanXuat(), dup),
                 thung("TH" + d + "-002-02", "ONT-F670L", 10), thung("TH" + d + "-002-03", "ONT-F680", 6))));

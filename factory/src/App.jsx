@@ -214,7 +214,7 @@ function XuatXuong({ orders, setOrders, shipments, setShipments, onSent }) {
     const giuLai = kb.thieu && thung.length > 1 ? [thung[thung.length - 1].maThung] : [];
     const src = ncc === 'factory'
       ? { heThongNguon: 'VNPT Technology - Nhà máy Hòa Lạc (FACTORY)', nhaCungCap: { ten: 'VNPT Technology - Nhà máy Hòa Lạc', maSoThue: '0105523610', diaChi: 'Khu CNC Hòa Lạc, Thạch Thất, Hà Nội', soDienThoai: '024 3998 8888', email: 'factory@vnpt-technology.vn' } }
-      : { heThongNguon: 'Cổng nhà cung cấp - Công ty CP Thiết bị Viễn thông Đông Dương', nhaCungCap: { ten: 'Công ty CP Thiết bị Viễn thông Đông Dương', maSoThue: '0301234567' } };
+      : { heThongNguon: 'Cổng nhà cung cấp - Công ty CP Thiết bị Viễn thông Đông Dương', nhaCungCap: { ten: 'Công ty CP Thiết bị Viễn thông Đông Dương', maSoThue: '0201234567' } };
     setSending(true);
     try {
       const r = await call('POST', '/asn', { maLo, soDonHang: `PO-${ymd()}-${rand('0123456789', 3)}`, ...src, ngayDuKien: dayjs().format('YYYY-MM-DD'), ghiChu: 'Giao từ ứng dụng mô phỏng nhà máy', thung });
@@ -359,10 +359,10 @@ const GOI = {
 };
 const HO = ['Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Vũ', 'Đặng', 'Bùi'];
 const TEN = ['Văn An', 'Thị Bích', 'Minh Châu', 'Quốc Dũng', 'Thu Hà', 'Đức Huy', 'Ngọc Lan', 'Gia Bảo'];
-const DUONG = ['Lê Lợi', 'Trần Phú', 'Nguyễn Huệ', 'Hai Bà Trưng', 'Điện Biên Phủ', 'Cách Mạng Tháng 8'];
+const DUONG = ['Trần Thành Ngọ', 'Phan Đăng Lưu', 'Trần Tất Văn', 'Lê Quốc Uy', 'Nguyễn Lương Bằng', 'Đẩu Sơn'];
 const randCustomer = () => ({
   khachHang: `${HO[Math.floor(Math.random() * HO.length)]} ${TEN[Math.floor(Math.random() * TEN.length)]} - ${rand('0123456789', 3)}.${rand('0123456789', 3)}.${rand('0123456789', 4)}`,
-  diaChi: `Số ${1 + Math.floor(Math.random() * 300)} ${DUONG[Math.floor(Math.random() * DUONG.length)]}`,
+  diaChi: `Số ${1 + Math.floor(Math.random() * 300)} ${DUONG[Math.floor(Math.random() * DUONG.length)]}, ${Math.random() < 0.6 ? 'phường Kiến An' : 'phường Phù Liễn'}, TP. Hải Phòng`,
 });
 
 function DonLapDat({ installs, setInstalls }) {
@@ -371,7 +371,7 @@ function DonLapDat({ installs, setInstalls }) {
   const [sending, setSending] = useState(false);
   const goi = Form.useWatch('goiCuoc', form);
 
-  useEffect(() => { form.setFieldsValue({ ...randCustomer(), goiCuoc: 'FiberVNN Home Wi-Fi 6', kyThuatVien: 'kythuat01', boPhan: 'Tổ Kỹ thuật Địa bàn 1', ngayHen: dayjs().add(1, 'day') }); }, [form]);
+  useEffect(() => { form.setFieldsValue({ ...randCustomer(), goiCuoc: 'FiberVNN Home Wi-Fi 6', kyThuatVien: 'kythuat01', boPhan: 'Tổ Kỹ thuật Kiến An 1', ngayHen: dayjs().add(1, 'day') }); }, [form]);
   const send = async (v) => {
     const maDon = `DLD-${ymd()}-${rand('0123456789', 4)}`;
     setSending(true);

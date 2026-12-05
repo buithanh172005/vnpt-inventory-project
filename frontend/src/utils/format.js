@@ -2,8 +2,8 @@ import dayjs from 'dayjs';
 
 export const BRAND = '#1060b0';
 /** Ten don vi in tren chung tu - sua theo don vi thuc tap. */
-export const ORG_NAME = 'VNPT - KHO VẬT TƯ THIẾT BỊ VIỄN THÔNG';
-export const ORG_SUB = 'Kho Trung tâm';
+export const ORG_NAME = 'VNPT HẢI PHÒNG - TRUNG TÂM VIỄN THÔNG KIẾN AN';
+export const ORG_SUB = 'Kho vật tư thiết bị Kiến An - TP. Hải Phòng';
 
 const nf = new Intl.NumberFormat('vi-VN');
 export const fmtNum = (v) => nf.format(Number(v || 0));

@@ -188,7 +188,7 @@ function CreateDrawer({ open, onClose, onDone, presetYeuCau }) {
               <Col xs={12} md={9}><Form.Item name="nguoiNhan" label="Người nhận" rules={[{ required: true, whitespace: true, message: 'Nhập người nhận' }]}>
                 <AutoComplete options={opt(goiY.nguoiNhan)} filterOption={selectFilter} placeholder="Họ tên cán bộ nhận" /></Form.Item></Col>
               <Col xs={24} md={9}><Form.Item name="boPhan" label="Bộ phận / đơn vị" rules={[{ required: true, whitespace: true, message: 'Nhập đơn vị nhận' }]}>
-                <AutoComplete options={opt(goiY.donVi)} filterOption={selectFilter} placeholder="Tổ Kỹ thuật Địa bàn 1" /></Form.Item></Col>
+                <AutoComplete options={opt(goiY.donVi)} filterOption={selectFilter} placeholder="Tổ Kỹ thuật Kiến An 1" /></Form.Item></Col>
               <Col xs={24} md={12}><Form.Item name="mucDich" label="Mục đích" rules={[{ required: true, message: 'Chọn mục đích' }]}>
                 <AutoComplete options={opt(goiY.mucDich)} placeholder="Lắp đặt dịch vụ cho khách hàng" /></Form.Item></Col>
               <Col xs={24} md={12}><Form.Item name="khachHang" label="Khách hàng / công trình"><Input placeholder="Mã KH, số hợp đồng hoặc tên công trình" /></Form.Item></Col>
