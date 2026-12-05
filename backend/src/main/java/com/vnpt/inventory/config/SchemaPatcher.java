@@ -26,7 +26,14 @@ public class SchemaPatcher implements ApplicationRunner {
         "UPDATE phieu_nhap SET trang_thai = 'HOAN_THANH' WHERE trang_thai IS NULL",
         "UPDATE phieu_xuat SET trang_thai = 'HOAN_THANH' WHERE trang_thai IS NULL",
         "UPDATE thiet_bi SET don_vi_su_dung = substring(nguoi_dang_giu from '\\(([^)]*)\\)$') "
-            + "WHERE trang_thai = 'DA_CAP_PHAT' AND don_vi_su_dung IS NULL AND nguoi_dang_giu LIKE '%(%)'"
+            + "WHERE trang_thai = 'DA_CAP_PHAT' AND don_vi_su_dung IS NULL AND nguoi_dang_giu LIKE '%(%)'",
+        // CSDL tu phien ban cu con khoa ngoai RESTRICT tro vao thiet_bi (vd: fk_ctpn_thiet_bi) -> chan nghiep vu
+        // huy phieu nhap (go thiet bi khoi he thong, giu chung tu). Mo hinh hien tai lien ket bang id, khong dung khoa ngoai.
+        "DO $$ DECLARE r record; BEGIN "
+            + "FOR r IN SELECT conrelid::regclass AS tbl, conname FROM pg_constraint "
+            + "WHERE contype = 'f' AND confrelid = 'thiet_bi'::regclass LOOP "
+            + "EXECUTE format('ALTER TABLE %s DROP CONSTRAINT %I', r.tbl, r.conname); "
+            + "END LOOP; END $$"
     };
 
     private final JdbcTemplate jdbc;
@@ -41,7 +48,7 @@ public class SchemaPatcher implements ApplicationRunner {
             try {
                 jdbc.execute(sql);
             } catch (Exception e) {
-                log.debug("Bo qua nang cap CSDL [{}]: {}", sql, e.getMessage());
+                log.warn("Bo qua nang cap CSDL: {}", e.getMessage());
             }
         }
     }
