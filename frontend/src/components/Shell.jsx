@@ -4,7 +4,7 @@ import {
   AppstoreOutlined, AuditOutlined, BarChartOutlined, BellOutlined, CheckOutlined, DashboardOutlined, DatabaseOutlined,
   ExportOutlined, FileAddOutlined, HistoryOutlined, ImportOutlined, KeyOutlined, LogoutOutlined, MenuFoldOutlined,
   MenuOutlined, MenuUnfoldOutlined, RollbackOutlined, ScanOutlined, SolutionOutlined, TagsOutlined, TeamOutlined,
-  ToolOutlined, UserOutlined,
+  ToolOutlined, TruckOutlined, UserOutlined,
 } from '@ant-design/icons';
 import api from '../api/client';
 import { KHO, QUAN_LY, useAuth, useNav, useNotify } from '../context';
@@ -25,7 +25,8 @@ export function useMenu() {
       ]),
       g('KHO THIẾT BỊ', [
         { key: 'thiet-bi', icon: <DatabaseOutlined />, label: 'Danh sách thiết bị' },
-        can(...KHO) && { key: 'phieu-nhap', icon: <ImportOutlined />, label: 'Nhập kho' },
+        can(...KHO) && { key: 'nhan-hang', icon: <TruckOutlined />, label: 'Nhận hàng tự động' },
+        can(...KHO) && { key: 'phieu-nhap', icon: <ImportOutlined />, label: 'Phiếu nhập kho' },
         can(...KHO) && { key: 'phieu-xuat', icon: <ExportOutlined />, label: 'Xuất kho - cấp phát' },
         can(...KHO) && { key: 'phieu-thu-hoi', icon: <RollbackOutlined />, label: 'Thu hồi' },
         can(...KHO) && { key: 'xu-ly', icon: <ToolOutlined />, label: 'Bảo hành - Hỏng - Thanh lý' },

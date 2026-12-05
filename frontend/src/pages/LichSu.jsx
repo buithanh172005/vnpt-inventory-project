@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Card, Col, DatePicker, Input, Row, Select } from 'antd';
 import { DownloadOutlined, HistoryOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import api from '../api/client';
@@ -24,9 +24,14 @@ export default function LichSu() {
 
   const params = useCallback((p, size) => ({ q: qd, loai, tuNgay: range?.[0]?.format('YYYY-MM-DD'), denNgay: range?.[1]?.format('YYYY-MM-DD'), page: p, size }), [qd, loai, range]);
 
+  const reqRef = useRef(0);
   const load = useCallback(async () => {
+    const id = ++reqRef.current;
     setLoading(true);
-    try { setData((await api.get('/lich-su', { params: params(page.current - 1, page.pageSize) })).data); } catch (e) { notify.err(e); } finally { setLoading(false); }
+    try {
+      const r = await api.get('/lich-su', { params: params(page.current - 1, page.pageSize) });
+      if (id === reqRef.current) setData(r.data);
+    } catch (e) { if (id === reqRef.current) notify.err(e); } finally { if (id === reqRef.current) setLoading(false); }
   }, [params, page, notify]);
   useEffect(() => { load(); }, [load]);
 
@@ -56,8 +61,8 @@ export default function LichSu() {
           <Col xs={24} md={8}><DatePicker.RangePicker style={{ width: '100%' }} format="DD/MM/YYYY" value={range} onChange={setRange} placeholder={['Từ ngày', 'Đến ngày']} /></Col>
         </Row>
       </Card>
-      <Card className="panel" styles={{ body: { padding: 0 } }}>
-        <DataView dataSource={data.content} loading={loading} onRowClick={(r) => r.thietBiId && setDevice(r.thietBiId)}
+      <Card className={`panel ${loading ? 'is-refreshing' : ''}`} styles={{ body: { padding: 0 } }}>
+        <DataView dataSource={data.content} loading={loading && !data.content.length} onRowClick={(r) => r.thietBiId && setDevice(r.thietBiId)}
           pagination={{ current: page.current, pageSize: page.pageSize, total: data.totalElements, onChange: (current, pageSize) => setPage({ current, pageSize }) }}
           columns={[
             { title: 'Thời gian', dataIndex: 'thoiGian', width: 150, render: fmtDateTime },

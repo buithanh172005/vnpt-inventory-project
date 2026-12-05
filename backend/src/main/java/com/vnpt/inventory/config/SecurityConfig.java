@@ -50,6 +50,10 @@ public class SecurityConfig {
         c.setAllowedHeaders(List.of("*"));
         c.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource s = new UrlBasedCorsConfigurationSource();
+        // API tich hop (nha may, he thong lap dat) bao ve bang X-API-Key -> cho moi nguon goi.
+        CorsConfiguration open = new CorsConfiguration(c);
+        open.setAllowedOriginPatterns(List.of("*"));
+        s.registerCorsConfiguration("/api/integration/**", open);
         s.registerCorsConfiguration("/api/**", c);
         return s;
     }
@@ -63,6 +67,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(a -> a
                 .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll()
                 .requestMatchers("/api/auth/login").permitAll()
+                // Xac thuc bang X-API-Key trong IntegrationController
+                .requestMatchers("/api/integration/**").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/**").authenticated()
                 // Giao dien web (file tinh), /actuator/health, /swagger-ui

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AutoComplete, Button, Card, Col, DatePicker, Descriptions, Drawer, Form, Input, Modal, Progress, Result, Row, Select, Space, Table, Tag } from 'antd';
-import { DeleteOutlined, DownloadOutlined, ExportOutlined, PlusOutlined, PrinterOutlined, ReloadOutlined, SearchOutlined, StopOutlined } from '@ant-design/icons';
+import { DeleteOutlined, DownloadOutlined, ThunderboltOutlined, ExportOutlined, PlusOutlined, PrinterOutlined, ReloadOutlined, SearchOutlined, StopOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import api from '../api/client';
 import { QUAN_LY, useAuth, useNav, useNotify } from '../context';
@@ -9,26 +9,31 @@ import { ScanInput } from '../components/Scanner';
 import { beep, fmtDate, fmtNum } from '../utils/format';
 import { exportExcel } from '../utils/excel';
 import { printPhieuXuat } from '../utils/print';
+import { match, selectFilter } from '../utils/search';
+import { guardClose } from '../utils/guard';
 
 /** O tim thiet bi trong kho (tim tren may chu theo Serial / ten). */
 function StockPicker({ onPick, exclude }) {
   const [opts, setOpts] = useState([]);
   const [loading, setLoading] = useState(false);
   const timer = useRef();
+  const reqRef = useRef(0);
   const search = (q) => {
     clearTimeout(timer.current);
     timer.current = setTimeout(async () => {
+      const id = ++reqRef.current;
       setLoading(true);
       try {
         const r = await api.get('/thiet-bi', { params: { trangThai: 'TRONG_KHO', q, size: 20, sort: 'ngayNhap', dir: 'asc' } });
-        setOpts(r.data.content);
-      } catch { /* bo qua */ } finally { setLoading(false); }
+        if (id === reqRef.current) setOpts(r.data.content);
+      } catch { /* bo qua */ } finally { if (id === reqRef.current) setLoading(false); }
     }, 300);
   };
   useEffect(() => { search(''); return () => clearTimeout(timer.current); }, []);
   return (
     <Select showSearch filterOption={false} onSearch={search} loading={loading} value={null} size="large" style={{ width: '100%' }}
-      placeholder="Hoặc tìm thiết bị trong kho (ưu tiên nhập trước - xuất trước)"
+      placeholder="Hoặc tìm thiết bị trong kho (gõ không dấu, nhiều từ; ưu tiên nhập trước - xuất trước)"
+      notFoundContent={loading ? 'Đang tìm...' : 'Không có thiết bị phù hợp trong kho'}
       onChange={(id) => { const d = opts.find((x) => x.id === id); if (d) onPick(d); }}
       options={opts.filter((x) => !exclude.has(x.id)).map((d) => ({ value: d.id, label: `${d.serialNumber} · ${d.tenModel || d.tenThietBi} · ${d.viTriKho || ''}` }))} />
   );
@@ -45,9 +50,23 @@ function CreateDrawer({ open, onClose, onDone, presetYeuCau }) {
   const notify = useNotify();
   const isMobile = useIsMobile();
 
+  const [fifoInfo, setFifoInfo] = useState(null);
+  /** Tu chon thiet bi theo nguyen tac nhap truoc - xuat truoc (FIFO) cho yeu cau da duyet. */
+  const fillFifo = async (y) => {
+    try {
+      const r = (await api.get(`/yeu-cau/${y.id}/goi-y-xuat`)).data;
+      const names = Object.fromEntries(y.chiTiet.map((c) => [c.modelId, c.tenModel]));
+      setItems(r.thietBi.map((t) => ({ ...t, tenModel: names[t.modelId] })));
+      setFifoInfo(r);
+    } catch (e) { notify.err(e); }
+  };
   const chooseYc = (y) => {
     setYc(y);
-    if (y) form.setFieldsValue({ nguoiNhan: y.hoTenNguoiYeuCau, boPhan: y.boPhan, mucDich: y.mucDich, khachHang: y.khachHang });
+    setFifoInfo(null);
+    if (y) {
+      form.setFieldsValue({ nguoiNhan: y.hoTenNguoiYeuCau, boPhan: y.boPhan, mucDich: y.mucDich, khachHang: y.khachHang });
+      fillFifo(y);
+    } else setItems([]);
   };
 
   useEffect(() => {
@@ -124,7 +143,7 @@ function CreateDrawer({ open, onClose, onDone, presetYeuCau }) {
   const opt = (list) => (list || []).map((x) => ({ value: x }));
 
   return (
-    <Drawer open={open} onClose={onClose} width={isMobile ? '100%' : 900} title="Lập phiếu xuất kho - cấp phát" destroyOnHidden
+    <Drawer open={open} onClose={() => guardClose(!result && items.length > 0, onClose)} width={isMobile ? '100%' : 900} title="Lập phiếu xuất kho - cấp phát" destroyOnHidden
       footer={!result && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
           <span><b>{items.length}</b> thiết bị</span>
@@ -145,6 +164,12 @@ function CreateDrawer({ open, onClose, onDone, presetYeuCau }) {
             <Select allowClear style={{ width: '100%' }} placeholder={yeuCaus.length ? `${yeuCaus.length} yêu cầu đang chờ xuất - chọn để tự điền thông tin` : 'Không có yêu cầu nào chờ xuất'}
               value={yc?.id} onChange={(id) => chooseYc(yeuCaus.find((x) => x.id === id) || null)}
               options={yeuCaus.map((y) => ({ value: y.id, label: `${y.maYeuCau} · ${y.hoTenNguoiYeuCau} · ${y.boPhan} · ${y.tongSoLuong} TB` }))} />
+            {yc && fifoInfo && (
+              <Alert style={{ marginTop: 10 }} type={fifoInfo.thieu.length ? 'warning' : 'success'} showIcon icon={<ThunderboltOutlined />}
+                message={`Hệ thống đã tự chọn ${fifoInfo.thietBi.length} thiết bị theo nguyên tắc nhập trước - xuất trước (FIFO)`}
+                description={fifoInfo.thieu.length ? `Không đủ hàng: ${fifoInfo.thieu.join(', ')}` : 'Lấy hàng theo vị trí kệ trong danh sách. Nếu lấy thiết bị khác, xóa dòng và quét serial thực tế.'}
+                action={<Button size="small" onClick={() => fillFifo(yc)}>Chọn lại</Button>} />
+            )}
             {need && (
               <div style={{ marginTop: 10, display: 'grid', gap: 6 }}>
                 {need.map((n) => (
@@ -161,9 +186,9 @@ function CreateDrawer({ open, onClose, onDone, presetYeuCau }) {
               <Col xs={12} md={6}><Form.Item name="ngayXuat" label="Ngày xuất" rules={[{ required: true, message: 'Chọn ngày' }]}>
                 <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} disabledDate={(d) => d.isAfter(dayjs(), 'day')} /></Form.Item></Col>
               <Col xs={12} md={9}><Form.Item name="nguoiNhan" label="Người nhận" rules={[{ required: true, whitespace: true, message: 'Nhập người nhận' }]}>
-                <AutoComplete options={opt(goiY.nguoiNhan)} filterOption={(i, o) => o.value.toLowerCase().includes(i.toLowerCase())} placeholder="Họ tên cán bộ nhận" /></Form.Item></Col>
+                <AutoComplete options={opt(goiY.nguoiNhan)} filterOption={selectFilter} placeholder="Họ tên cán bộ nhận" /></Form.Item></Col>
               <Col xs={24} md={9}><Form.Item name="boPhan" label="Bộ phận / đơn vị" rules={[{ required: true, whitespace: true, message: 'Nhập đơn vị nhận' }]}>
-                <AutoComplete options={opt(goiY.donVi)} filterOption={(i, o) => o.value.toLowerCase().includes(i.toLowerCase())} placeholder="Tổ Kỹ thuật Địa bàn 1" /></Form.Item></Col>
+                <AutoComplete options={opt(goiY.donVi)} filterOption={selectFilter} placeholder="Tổ Kỹ thuật Địa bàn 1" /></Form.Item></Col>
               <Col xs={24} md={12}><Form.Item name="mucDich" label="Mục đích" rules={[{ required: true, message: 'Chọn mục đích' }]}>
                 <AutoComplete options={opt(goiY.mucDich)} placeholder="Lắp đặt dịch vụ cho khách hàng" /></Form.Item></Col>
               <Col xs={24} md={12}><Form.Item name="khachHang" label="Khách hàng / công trình"><Input placeholder="Mã KH, số hợp đồng hoặc tên công trình" /></Form.Item></Col>
@@ -263,8 +288,7 @@ export default function PhieuXuat() {
   useEffect(() => { load(); }, []);
 
   const filtered = rows.filter((r) => {
-    const s = q.trim().toLowerCase();
-    const okQ = !s || [r.maPhieu, r.nguoiNhan, r.boPhan, r.mucDich, r.khachHang, r.maYeuCau].some((x) => String(x || '').toLowerCase().includes(s));
+    const okQ = match(q, r.maPhieu, r.nguoiNhan, r.boPhan, r.mucDich, r.khachHang, r.maYeuCau);
     const okD = !range || (!dayjs(r.ngayXuat).isBefore(range[0], 'day') && !dayjs(r.ngayXuat).isAfter(range[1], 'day'));
     return okQ && okD;
   });

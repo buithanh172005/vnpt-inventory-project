@@ -287,3 +287,22 @@ body {
 html.lite *, html.lite *::before, html.lite *::after { animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; transition-delay: 0s !important; }
 html.lite .ant-card, html.lite .kpi-card:hover { box-shadow: none !important; transform: none !important; }
 html.lite .kpi-card::after { display: none; }
+
+/* Dang tai lai ket qua tim: giu nguyen bang, chi lam mo nhe (khong nhap nhay) */
+.is-refreshing .ant-table-tbody, .is-refreshing .m-list { opacity: .55; transition: opacity .15s; }
+
+/* ---------------- Nhan hang tu dong */
+.auto-strip { margin-top: 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-radius: 12px;
+  background: linear-gradient(90deg, #eaf3fd, #f4f9ff); border: 1px solid #cfe2f7; color: #0f3f73; cursor: pointer; transition: box-shadow .2s, transform .2s; }
+.auto-strip:hover { box-shadow: 0 6px 18px rgba(16, 96, 176, .12); transform: translateY(-1px); }
+.auto-strip > .anticon { font-size: 20px; color: #1060b0; }
+.auto-strip-go { margin-left: auto; font-weight: 600; color: #1060b0; }
+.lo-mini { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px dashed #e8edf3; cursor: pointer; border-radius: 8px; transition: background .15s; }
+.lo-mini:hover { background: #f3f8fe; }
+.lo-mini:last-child { border-bottom: 0; }
+.serial-cloud { display: flex; flex-wrap: wrap; gap: 4px; max-height: 180px; overflow: auto; }
+.auto-rule { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 12px 0; border-bottom: 1px solid #eef2f7; }
+.auto-rule:last-child { border-bottom: 0; }
+.auto-rule p { margin: 4px 0 0; font-size: 13px; }
+@media (max-width: 767px) { .auto-strip-go { margin-left: 0; } }
+@media (max-width: 575px) { .auto-rule { flex-wrap: wrap; } .auto-rule > div:first-child { flex: 1 1 100%; } }

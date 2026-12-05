@@ -7,6 +7,8 @@ import { KHO, useAuth, useNotify } from '../context';
 import { fmtDate, fmtDateTime, fmtMoney } from '../utils/format';
 import { printLabels } from '../utils/print';
 import { Mono, StatusTag, TxTag, useIsMobile } from './common';
+import { selectFilter } from '../utils/search';
+import { guardClose } from '../utils/guard';
 
 function QrImage({ text, size = 120 }) {
   const [src, setSrc] = useState('');
@@ -127,12 +129,12 @@ export default function DeviceDrawer({ id, serial, open, onClose, onChanged }) {
           {!(data.lichSu || []).length && <Typography.Text type="secondary">Chưa có lịch sử.</Typography.Text>}
         </div>
       )}
-      <Modal open={editing} title="Cập nhật thông tin thiết bị" onCancel={() => setEditing(false)} onOk={() => form.submit()}
+      <Modal open={editing} title="Cập nhật thông tin thiết bị" onCancel={() => guardClose(form.isFieldsTouched(), () => setEditing(false))} onOk={() => form.submit()}
         okText="Lưu" cancelText="Hủy" destroyOnHidden>
         <Alert type="info" showIcon style={{ marginBottom: 12 }}
           message="Serial và trạng thái không sửa trực tiếp được. Trạng thái chỉ thay đổi qua chứng từ (xuất, thu hồi, bảo hành...)." />
         <Form form={form} layout="vertical" onFinish={save}>
-          <Form.Item name="modelId" label="Model"><Select showSearch optionFilterProp="label" allowClear
+          <Form.Item name="modelId" label="Model"><Select showSearch filterOption={selectFilter} allowClear
             options={models.map((m) => ({ value: m.id, label: `${m.maModel} - ${m.tenModel}` }))} /></Form.Item>
           <Form.Item name="tenThietBi" label="Tên thiết bị" rules={[{ required: true, message: 'Nhập tên thiết bị' }]}><Input /></Form.Item>
           <Space.Compact block>

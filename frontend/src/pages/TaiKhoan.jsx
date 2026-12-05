@@ -5,6 +5,7 @@ import api from '../api/client';
 import { useAuth, useNotify } from '../context';
 import { DataView, MRow, PageHeader } from '../components/common';
 import { ROLE_LABEL, fmtDateTime } from '../utils/format';
+import { guardClose } from '../utils/guard';
 
 const ROLE_COLOR = { ADMIN: 'red', MANAGER: 'gold', WAREHOUSE: 'blue', TECHNICIAN: 'green' };
 const MATRIX = [
@@ -72,7 +73,7 @@ export default function TaiKhoan() {
           columns={[{ title: 'Chức năng', render: (_, r) => r[0] },
             ...['ADMIN', 'MANAGER', 'WAREHOUSE', 'TECHNICIAN'].map((k, i) => ({ title: ROLE_LABEL[k], align: 'center', render: (_, r) => (r[i + 1] ? <span style={{ color: '#16a34a', fontWeight: 700 }}>✓</span> : <span className="muted">—</span>) }))]} />
       </Card>
-      <Modal open={!!editing} title={editing?.id ? `Sửa tài khoản ${editing.tenDangNhap}` : 'Tạo tài khoản'} onCancel={() => setEditing(null)} onOk={() => form.submit()} okText="Lưu" cancelText="Hủy" destroyOnHidden>
+      <Modal open={!!editing} title={editing?.id ? `Sửa tài khoản ${editing.tenDangNhap}` : 'Tạo tài khoản'} onCancel={() => guardClose(form.isFieldsTouched(), () => setEditing(null))} onOk={() => form.submit()} okText="Lưu" cancelText="Hủy" destroyOnHidden>
         {editing?.tenDangNhap === user?.tenDangNhap && <Alert type="info" showIcon style={{ marginBottom: 12 }} message="Bạn đang sửa tài khoản của chính mình: không thể đổi vai trò hay tự vô hiệu hóa." />}
         <Form form={form} layout="vertical" onFinish={save}>
           <Row gutter={12}>

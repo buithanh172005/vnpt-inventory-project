@@ -12,6 +12,8 @@ import { ScanInput } from '../components/Scanner';
 import { beep, fmtDate, fmtMoney, fmtNum } from '../utils/format';
 import { downloadImportTemplate, exportExcel, readImportFile } from '../utils/excel';
 import { printLabels, printPhieuNhap } from '../utils/print';
+import { match, selectFilter } from '../utils/search';
+import { guardClose } from '../utils/guard';
 
 let seq = 0;
 const key = () => `r${++seq}`;
@@ -169,7 +171,7 @@ function CreateDrawer({ open, onClose, onDone, suppliers, models }) {
     { title: 'Serial Number', dataIndex: 'serialNumber', render: (v) => <Mono>{v}</Mono> },
     { title: 'Model', dataIndex: 'modelId', width: 230, render: (v, r) => (
       <Select size="small" style={{ width: '100%' }} value={v} status={!v ? 'error' : undefined} placeholder={r.maModelFile ? `${r.maModelFile} (chưa có)` : 'Chọn model'}
-        showSearch optionFilterProp="label" options={activeModels.map((m) => ({ value: m.id, label: m.tenModel }))}
+        showSearch filterOption={selectFilter} options={activeModels.map((m) => ({ value: m.id, label: m.tenModel }))}
         onChange={(nv) => { setRows((old) => old.map((x) => (x.key === r.key ? { ...x, modelId: nv, giaNhap: x.giaNhap ?? modelMap.get(nv)?.donGia } : x))); setCheckedOk(false); }} />) },
     { title: 'Vị trí', dataIndex: 'viTriKho', width: 100, render: (v) => v || <span className="muted">mặc định</span> },
     { title: 'Đơn giá', dataIndex: 'giaNhap', width: 120, align: 'right', render: fmtMoney },
@@ -178,7 +180,7 @@ function CreateDrawer({ open, onClose, onDone, suppliers, models }) {
   ];
 
   return (
-    <Drawer open={open} onClose={onClose} width={isMobile ? '100%' : 1000} title="Lập phiếu nhập kho" destroyOnHidden
+    <Drawer open={open} onClose={() => guardClose(!result && (rows.length > 0 || form.isFieldsTouched()), onClose)} width={isMobile ? '100%' : 1000} title="Lập phiếu nhập kho" destroyOnHidden
       footer={!result && (
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
           <Space wrap>
@@ -205,7 +207,7 @@ function CreateDrawer({ open, onClose, onDone, suppliers, models }) {
           <Form form={form} layout="vertical" className="doc-form">
             <Row gutter={12}>
               <Col xs={24} md={10}><Form.Item name="nhaCungCapId" label="Nhà cung cấp" rules={[{ required: true, message: 'Chọn nhà cung cấp' }]}>
-                <Select showSearch optionFilterProp="label" placeholder="Chọn nhà cung cấp" options={suppliers.map((s) => ({ value: s.id, label: s.tenNcc }))} /></Form.Item></Col>
+                <Select showSearch filterOption={selectFilter} placeholder="Chọn nhà cung cấp" options={suppliers.map((s) => ({ value: s.id, label: s.tenNcc }))} /></Form.Item></Col>
               <Col xs={12} md={5}><Form.Item name="ngayNhap" label="Ngày nhập" rules={[{ required: true, message: 'Chọn ngày' }]}>
                 <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} disabledDate={(d) => d.isAfter(dayjs(), 'day')} /></Form.Item></Col>
               <Col xs={12} md={5}><Form.Item name="soChungTu" label="Số hóa đơn / hợp đồng"><Input placeholder="HĐ 0012345" /></Form.Item></Col>
@@ -218,7 +220,7 @@ function CreateDrawer({ open, onClose, onDone, suppliers, models }) {
             <Tabs items={[
               { key: 'scan', label: 'Quét / nhập Serial', children: (
                 <Row gutter={[10, 10]}>
-                  <Col xs={24} md={14}><Select showSearch optionFilterProp="label" placeholder="1. Chọn model thiết bị" style={{ width: '100%' }} size="large"
+                  <Col xs={24} md={14}><Select showSearch filterOption={selectFilter} placeholder="1. Chọn model thiết bị" style={{ width: '100%' }} size="large"
                     value={modelId} onChange={setModelId}
                     options={activeModels.map((m) => ({ value: m.id, label: `${m.tenModel} · BH ${m.soThangBaoHanh || 0} tháng · ${fmtMoney(m.donGia)}` }))} /></Col>
                   <Col xs={24} md={10}><Input size="large" placeholder="Vị trí kệ (VD: Kệ A1)" value={viTri} onChange={(e) => setViTri(e.target.value)} /></Col>
@@ -345,8 +347,7 @@ export default function PhieuNhap() {
   useEffect(() => { load(); }, []);
 
   const filtered = rows.filter((r) => {
-    const s = q.trim().toLowerCase();
-    const okQ = !s || [r.maPhieu, r.tenNhaCungCap, r.soChungTu, r.nguoiTao, r.ghiChu].some((x) => String(x || '').toLowerCase().includes(s));
+    const okQ = match(q, r.maPhieu, r.tenNhaCungCap, r.soChungTu, r.nguoiTao, r.ghiChu);
     const okN = !ncc || r.nhaCungCapId === ncc;
     const okD = !range || (dayjs(r.ngayNhap).isAfter(range[0].subtract(1, 'day'), 'day') && dayjs(r.ngayNhap).isBefore(range[1].add(1, 'day'), 'day'));
     return okQ && okN && okD;
@@ -364,7 +365,7 @@ export default function PhieuNhap() {
 
   return (
     <div>
-      <PageHeader icon={<ImportOutlined />} title="Nhập kho" subtitle={`${filtered.length} phiếu · ${fmtNum(total.sl)} thiết bị · ${fmtMoney(total.gt)}`}
+      <PageHeader icon={<ImportOutlined />} title="Phiếu nhập kho" subtitle={`Phiếu tự động từ lô hàng + phiếu nhập thủ công (hàng không báo trước) · ${filtered.length} phiếu · ${fmtNum(total.sl)} thiết bị · ${fmtMoney(total.gt)}`}
         extra={<>
           <Button icon={<ReloadOutlined />} onClick={load}>Làm mới</Button>
           <Button icon={<DownloadOutlined />} onClick={exportList}>Excel</Button>
@@ -373,7 +374,7 @@ export default function PhieuNhap() {
       <Card className="toolbar">
         <Row gutter={[10, 10]}>
           <Col xs={24} md={9}><Input allowClear prefix={<SearchOutlined />} placeholder="Số phiếu, nhà cung cấp, số hóa đơn..." value={q} onChange={(e) => setQ(e.target.value)} /></Col>
-          <Col xs={24} md={8}><Select allowClear showSearch optionFilterProp="label" placeholder="Nhà cung cấp" style={{ width: '100%' }} value={ncc} onChange={setNcc}
+          <Col xs={24} md={8}><Select allowClear showSearch filterOption={selectFilter} placeholder="Nhà cung cấp" style={{ width: '100%' }} value={ncc} onChange={setNcc}
             options={suppliers.map((s) => ({ value: s.id, label: s.tenNcc }))} /></Col>
           <Col xs={24} md={7}><DatePicker.RangePicker style={{ width: '100%' }} format="DD/MM/YYYY" value={range} onChange={setRange} placeholder={['Từ ngày', 'Đến ngày']} /></Col>
         </Row>

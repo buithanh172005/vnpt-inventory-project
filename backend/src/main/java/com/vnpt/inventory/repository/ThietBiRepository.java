@@ -37,20 +37,21 @@ public interface ThietBiRepository extends JpaRepository<ThietBi, Long> {
     List<ThietBi> findAllByIdForUpdate(@Param("ids") Collection<Long> ids);
 
     /**
-     * Tim kiem co loc. Dung gia tri "rong" thay cho null (chuoi rong, -1) de tranh loi suy luan kieu tham so cua PostgreSQL.
+     * Tim kiem co loc: toi da 4 tu khoa (khong dau, khong can dung thu tu) tren cot tu_khoa.
+     * Dung gia tri "rong" thay cho null (chuoi rong, -1) de tranh loi suy luan kieu tham so cua PostgreSQL.
      */
     @Query("""
         select t from ThietBi t
-        where (:q = '' or lower(t.serialNumber) like :q or lower(t.maThietBi) like :q
-               or lower(t.tenThietBi) like :q or lower(coalesce(t.nguoiDangGiu, '')) like :q
-               or lower(coalesce(t.donViSuDung, '')) like :q)
+        where (:t1 = '' or t.tuKhoa like :t1) and (:t2 = '' or t.tuKhoa like :t2)
+          and (:t3 = '' or t.tuKhoa like :t3) and (:t4 = '' or t.tuKhoa like :t4)
           and (:trangThai = '' or t.trangThai = :trangThai)
           and (:loai = '' or t.loaiThietBi = :loai)
           and (:modelId = -1 or t.modelId = :modelId)
           and (:viTri = '' or t.viTriKho = :viTri)
           and (:baoHanhDen = false or (t.hanBaoHanh is not null and t.hanBaoHanh <= :hanDen))
         """)
-    Page<ThietBi> search(@Param("q") String q,
+    Page<ThietBi> search(@Param("t1") String t1, @Param("t2") String t2,
+                         @Param("t3") String t3, @Param("t4") String t4,
                          @Param("trangThai") String trangThai,
                          @Param("loai") String loai,
                          @Param("modelId") Long modelId,
@@ -58,6 +59,12 @@ public interface ThietBiRepository extends JpaRepository<ThietBi, Long> {
                          @Param("baoHanhDen") boolean baoHanhDen,
                          @Param("hanDen") LocalDate hanDen,
                          Pageable pageable);
+
+    List<ThietBi> findTop500ByTuKhoaIsNull();
+
+    /** Thiet bi trong kho cua 1 model theo nguyen tac nhap truoc - xuat truoc (FIFO). */
+    @Query("select t from ThietBi t where t.trangThai = 'TRONG_KHO' and t.modelId = :modelId order by t.ngayNhap asc, t.id asc")
+    List<ThietBi> fifo(@Param("modelId") Long modelId, Pageable pageable);
 
     @Query("select t.trangThai, count(t) from ThietBi t group by t.trangThai")
     List<Object[]> countGroupByTrangThai();

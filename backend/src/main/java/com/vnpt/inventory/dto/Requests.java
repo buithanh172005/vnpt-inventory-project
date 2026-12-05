@@ -84,4 +84,33 @@ public final class Requests {
 
     public record DaDocRequest(List<Long> ids) {
     }
+
+    // ---------------- Tich hop he thong ngoai (nha may / he thong lap dat) ----------------
+    public record NccInfo(String ten, String maSoThue, String diaChi, String soDienThoai, String email) {
+    }
+
+    public record AsnThung(String maThung, String maModel, BigDecimal donGia, LocalDate ngaySanXuat, List<String> serials) {
+    }
+
+    /** Thong bao giao hang (ASN) tu nha may / nha cung cap. */
+    public record AsnRequest(String maLo, String soDonHang, String heThongNguon, NccInfo nhaCungCap,
+                             LocalDate ngayDuKien, String ghiChu, List<AsnThung> thung) {
+    }
+
+    public record QuetMaRequest(String ma) {
+    }
+
+    public record XuLyNgoaiLeRequest(String huong, Long modelId, String ghiChu) {
+    }
+
+    public record DongDonLapDat(String maModel, Integer soLuong) {
+    }
+
+    /** Don lap dat tu he thong quan ly dich vu (vd: khach dang ky FiberVNN). */
+    public record DonLapDatRequest(String maDon, String khachHang, String diaChi, String goiCuoc, String boPhan,
+                                   String kyThuatVien, LocalDate ngayHen, List<DongDonLapDat> thietBi) {
+    }
+
+    public record CauHinhTuDongRequest(Boolean nhapTuDong, Boolean tuDongDuyet, Integer dinhMucTuDuyet) {
+    }
 }

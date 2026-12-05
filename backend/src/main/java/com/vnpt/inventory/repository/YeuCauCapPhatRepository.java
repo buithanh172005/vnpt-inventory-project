@@ -10,6 +10,8 @@ public interface YeuCauCapPhatRepository extends JpaRepository<YeuCauCapPhat, Lo
 
     boolean existsByMaYeuCau(String maYeuCau);
 
+    java.util.Optional<YeuCauCapPhat> findFirstByMaThamChieu(String maThamChieu);
+
     List<YeuCauCapPhat> findByNguoiYeuCauOrderByNgayTaoDesc(String nguoiYeuCau);
 
     long countByTrangThai(String trangThai);

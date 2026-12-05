@@ -42,8 +42,9 @@ public class DemoDataSeeder implements ApplicationRunner {
         "chi_tiet_kiem_ke", "kiem_ke", "chi_tiet_yeu_cau", "yeu_cau_cap_phat", "chi_tiet_phieu_xu_ly", "phieu_xu_ly",
         "chi_tiet_phieu_thu_hoi", "phieu_thu_hoi", "chi_tiet_phieu_xuat", "phieu_xuat", "chi_tiet_phieu_nhap", "phieu_nhap",
         "lich_su_giao_dich", "thong_bao_da_doc", "thong_bao", "thiet_bi", "model_thiet_bi", "nha_cung_cap",
-        "tai_khoan", "bo_dem", "cau_hinh"};
+        "tai_khoan", "bo_dem", "cau_hinh", "ngoai_le", "chi_tiet_lo_hang", "thung_hang", "lo_hang"};
 
+    private final org.springframework.beans.factory.ObjectProvider<NhanHangService> nhanHang;
     private final TaiKhoanRepository users;
     private final NhaCungCapRepository suppliers;
     private final ModelThietBiRepository models;
@@ -118,6 +119,7 @@ public class DemoDataSeeder implements ApplicationRunner {
                           LichSuGiaoDichRepository history, BoDemRepository counters, CauHinhRepository config,
                           PasswordEncoder encoder, PlatformTransactionManager txManager, JdbcTemplate jdbc,
                           ThongBaoRepository notices, ThongBaoDaDocRepository reads,
+                          org.springframework.beans.factory.ObjectProvider<NhanHangService> nhanHang,
                           @Value("${app.seed-demo:true}") boolean enabled,
                           @Value("${app.demo-password:Vnpt@2026demo}") String demoPassword,
                           @Value("${app.seed-reset:}") String resetToken) {
@@ -145,6 +147,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         this.jdbc = jdbc;
         this.notices = notices;
         this.reads = reads;
+        this.nhanHang = nhanHang;
         this.resetToken = resetToken == null ? "" : resetToken.trim();
         this.enabled = enabled;
         this.demoPassword = demoPassword;
@@ -177,6 +180,11 @@ public class DemoDataSeeder implements ApplicationRunner {
         log.info("Dang tao du lieu mo phong 12 thang van hanh kho (chi chay lan dau, khoang 30-90 giay)...");
         try {
             new TransactionTemplate(txManager).executeWithoutResult(s -> seed());
+            try {
+                new TransactionTemplate(txManager).executeWithoutResult(s -> seedLoHang());
+            } catch (Exception e) {
+                log.warn("Khong tao duoc lo hang demo: {}", e.getMessage());
+            }
             log.info("Hoan tat du lieu mau: {} thiet bi, {} chung tu trong {} giay",
                 countDevices, countDocs, (System.currentTimeMillis() - t0) / 1000);
         } catch (Exception e) {
@@ -1165,5 +1173,56 @@ public class DemoDataSeeder implements ApplicationRunner {
                 requestItems.save(new ChiTietYeuCau(y.getId(), modelByMa.get(ms[i]).getId(), qs[i]));
             }
         }
+    }
+
+    // ------------------------------------------------------------------ lo hang tu nha may / NCC (nhan hang tu dong)
+    private com.vnpt.inventory.dto.Requests.AsnThung thung(String maThung, String maModel, int n) {
+        ModelThietBi m = modelByMa.get(maModel);
+        List<String> ss = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            ss.add(m == null ? "XX" + rand(HEX, 10) : serial(m, LocalDate.now()));
+        }
+        return new com.vnpt.inventory.dto.Requests.AsnThung(maThung, maModel, null, LocalDate.now().minusDays(6), ss);
+    }
+
+    /**
+     * 3 lo hang de demo quy trinh nhan hang tu dong:
+     *  - Lo 1 (nha may VNPT Technology): dang tren duong, quet tem thung de nhan -> tu nhap kho.
+     *  - Lo 2 (NCC Dong Duong): da nhan 1 phan, co model la + serial trung -> ngoai le can xu ly.
+     *  - Lo 3 (NCC Anh Duong): da nhan du, he thong tu lap phieu nhap.
+     */
+    private void seedLoHang() {
+        NhanHangService nh = nhanHang.getIfAvailable();
+        if (nh == null) {
+            return;
+        }
+        String d = LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("yyMMdd"));
+        nh.nhanAsn(new com.vnpt.inventory.dto.Requests.AsnRequest("LH" + d + "-001", "PO-VNPTT-2612-018",
+            "VNPT Technology - Nhà máy Hòa Lạc (FACTORY)",
+            new com.vnpt.inventory.dto.Requests.NccInfo("VNPT Technology - Nhà máy Hòa Lạc", "0105523610",
+                "Khu CNC Hòa Lạc, Thạch Thất, Hà Nội", "024 3998 8888", "factory@vnpt-technology.vn"),
+            LocalDate.now(), "Lô sản xuất ca sáng - giao thẳng về kho",
+            List.of(thung("TH" + d + "-001-01", "ONT-GW240", 20), thung("TH" + d + "-001-02", "ONT-GW240", 20),
+                thung("TH" + d + "-001-03", "MESH-EW12ST", 12))));
+
+        com.vnpt.inventory.dto.Requests.AsnThung c1 = thung("TH" + d + "-002-01", "ONT-F670L", 10);
+        List<String> dup = new ArrayList<>(c1.serials());
+        devices.findAll().stream().filter(t -> TrangThai.TRONG_KHO.equals(t.getTrangThai())).findFirst()
+            .ifPresent(t -> dup.set(dup.size() - 1, t.getSerialNumber()));
+        nh.nhanAsn(new com.vnpt.inventory.dto.Requests.AsnRequest("LH" + d + "-002", "PO-DDT-2611-044",
+            "Công ty CP Thiết bị Viễn thông Đông Dương",
+            new com.vnpt.inventory.dto.Requests.NccInfo("Công ty CP Thiết bị Viễn thông Đông Dương", "0301234567", null, null, null),
+            LocalDate.now().minusDays(1), "Giao theo hợp đồng khung 2026",
+            List.of(new com.vnpt.inventory.dto.Requests.AsnThung(c1.maThung(), c1.maModel(), null, c1.ngaySanXuat(), dup),
+                thung("TH" + d + "-002-02", "ONT-F670L", 10), thung("TH" + d + "-002-03", "ONT-F680", 6))));
+        nh.quet("TH" + d + "-002-01", "QUET_TAY");
+        nh.quet("TH" + d + "-002-03", "CONG_TU_DONG");
+
+        nh.nhanAsn(new com.vnpt.inventory.dto.Requests.AsnRequest("LH" + d + "-003", "PO-ADN-2611-031",
+            "Công ty CP Phân phối Thiết bị Điện - Mạng Ánh Dương",
+            new com.vnpt.inventory.dto.Requests.NccInfo(null, "0108889990", null, null, null),
+            LocalDate.now().minusDays(1), null,
+            List.of(thung("TH" + d + "-003-01", "SFP-1G-LX", 20), thung("TH" + d + "-003-02", "SFP-1G-LX", 20))));
+        nh.quet("LH" + d + "-003", "CONG_TU_DONG");
     }
 }

@@ -67,7 +67,8 @@ public class ThietBiController {
         boolean bh = baoHanhTrongNgay != null;
         LocalDate hanDen = bh ? LocalDate.now().plusDays(baoHanhTrongNgay) : LocalDate.of(2999, 12, 31);
         DanhMucLookup.Refs refs = lookup.load();
-        return PageResult.of(repo.search(Texts.likeParam(q), trangThai.trim(), loai.trim(),
+        List<String> tk = Texts.likeTokens(q);
+        return PageResult.of(repo.search(tk.get(0), tk.get(1), tk.get(2), tk.get(3), trangThai.trim(), loai.trim(),
                 modelId == null ? -1L : modelId, viTri.trim(), bh, hanDen, pr),
             t -> lookup.thietBi(t, refs));
     }

@@ -1,5 +1,7 @@
 package com.vnpt.inventory.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.vnpt.inventory.common.Texts;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -69,4 +71,18 @@ public class ThietBi {
 
     @Column(name = "ghi_chu", length = 500)
     private String ghiChu;
+
+    /** Tu khoa tim kiem da bo dau (serial, ma, ten, loai, vi tri, nguoi giu, don vi) - tu cap nhat khi luu. */
+    @JsonIgnore
+    @Column(name = "tu_khoa", length = 1000)
+    private String tuKhoa;
+
+    @PrePersist
+    @PreUpdate
+    public void capNhatTuKhoa() {
+        String s = Texts.fold(String.join(" ", Texts.orEmpty(serialNumber), Texts.orEmpty(maThietBi),
+            Texts.orEmpty(tenThietBi), Texts.orEmpty(loaiThietBi), Texts.orEmpty(viTriKho),
+            Texts.orEmpty(nguoiDangGiu), Texts.orEmpty(donViSuDung)));
+        this.tuKhoa = s.length() > 1000 ? s.substring(0, 1000) : s;
+    }
 }

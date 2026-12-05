@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Badge, Button, Card, Col, Input, Modal, Row, Segmented, Select, Space, Typography } from 'antd';
-import { DatabaseOutlined, DownloadOutlined, EnvironmentOutlined, PrinterOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
+import { DatabaseOutlined, DownloadOutlined, EnvironmentOutlined, LoadingOutlined, PrinterOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import api from '../api/client';
 import { KHO, useAuth, useNav, useNotify } from '../context';
 import { DataView, MRow, Mono, PageHeader, StatusTag, useIsMobile } from '../components/common';
@@ -8,6 +8,7 @@ import DeviceDrawer from '../components/DeviceDrawer';
 import { DEVICE_STATUS, STATUS_ORDER, fmtDate, fmtMoney, fmtNum } from '../utils/format';
 import { printLabels } from '../utils/print';
 import { exportExcel } from '../utils/excel';
+import { selectFilter } from '../utils/search';
 
 export default function ThietBi() {
   const { params } = useNav();
@@ -43,15 +44,18 @@ export default function ThietBi() {
     page: pageNo, size, sort: sort.field, dir: sort.dir,
   }), [filters, sort]);
 
+  // Chi nhan ket qua cua lan tim MOI NHAT (bo qua phan hoi cham cua cac lan go truoc)
+  const reqRef = useRef(0);
   const load = useCallback(async () => {
+    const id = ++reqRef.current;
     setLoading(true);
     try {
       const r = await api.get('/thiet-bi', { params: queryParams(page.current - 1, page.pageSize) });
-      setData(r.data);
+      if (id === reqRef.current) setData(r.data);
     } catch (e) {
-      notify.err(e);
+      if (id === reqRef.current) notify.err(e);
     } finally {
-      setLoading(false);
+      if (id === reqRef.current) setLoading(false);
     }
   }, [queryParams, page, notify]);
 
@@ -137,9 +141,10 @@ export default function ThietBi() {
                 options={[{ label: 'Tất cả', value: '' }, ...STATUS_ORDER.map((k) => ({ value: k, label: DEVICE_STATUS[k].label }))]} />
             )}
           </Col>
-          <Col xs={24} md={8}><Input allowClear prefix={<SearchOutlined />} placeholder="Serial, mã, tên, người giữ, đơn vị..." value={qInput} onChange={(e) => setQInput(e.target.value)} /></Col>
+          <Col xs={24} md={8}><Input allowClear prefix={<SearchOutlined />} placeholder="Tìm không cần dấu, nhiều từ: zte kệ a1, hùng..." value={qInput}
+            onChange={(e) => setQInput(e.target.value)} suffix={loading ? <LoadingOutlined style={{ color: '#1060b0' }} /> : <span />} /></Col>
           <Col xs={12} md={4}><Select allowClear placeholder="Loại thiết bị" style={{ width: '100%' }} value={filters.loai || undefined} onChange={(v) => setF('loai', v || '')} options={options.loai.map((x) => ({ value: x, label: x }))} /></Col>
-          <Col xs={12} md={5}><Select allowClear showSearch optionFilterProp="label" placeholder="Model" style={{ width: '100%' }} value={filters.modelId} onChange={(v) => setF('modelId', v || null)} options={models.map((m) => ({ value: m.id, label: m.tenModel }))} /></Col>
+          <Col xs={12} md={5}><Select allowClear showSearch filterOption={selectFilter} placeholder="Model" style={{ width: '100%' }} value={filters.modelId} onChange={(v) => setF('modelId', v || null)} options={models.map((m) => ({ value: m.id, label: m.tenModel }))} /></Col>
           <Col xs={12} md={3}><Select allowClear placeholder="Vị trí" style={{ width: '100%' }} value={filters.viTri || undefined} onChange={(v) => setF('viTri', v || '')} options={options.viTri.map((x) => ({ value: x, label: x }))} /></Col>
           <Col xs={12} md={4}><Button block type={filters.baoHanh ? 'primary' : 'default'} ghost={filters.baoHanh} onClick={() => setF('baoHanh', !filters.baoHanh)}>Sắp hết bảo hành</Button></Col>
         </Row>
@@ -157,11 +162,11 @@ export default function ThietBi() {
         </Card>
       )}
 
-      <Card className="panel" styles={{ body: { padding: isMobile ? 10 : 0 } }}>
+      <Card className={`panel ${loading ? 'is-refreshing' : ''}`} styles={{ body: { padding: isMobile ? 10 : 0 } }}>
         <DataView
           columns={columns}
           dataSource={data.content}
-          loading={loading}
+          loading={loading && !data.content.length}
           onRowClick={(r) => setDrawerId(r.id)}
           rowSelection={{ selectedRowKeys: selected.map((x) => x.id), onChange: (_, rows) => setSelected(rows), preserveSelectedRowKeys: true }}
           pagination={{ current: page.current, pageSize: page.pageSize, total: data.totalElements,

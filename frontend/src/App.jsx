@@ -10,6 +10,7 @@ const pages = {
   dashboard: lazy(() => import('./pages/Dashboard')),
   'tra-cuu': lazy(() => import('./pages/TraCuu')),
   'thiet-bi': lazy(() => import('./pages/ThietBi')),
+  'nhan-hang': lazy(() => import('./pages/NhanHang')),
   'phieu-nhap': lazy(() => import('./pages/PhieuNhap')),
   'phieu-xuat': lazy(() => import('./pages/PhieuXuat')),
   'phieu-thu-hoi': lazy(() => import('./pages/PhieuThuHoi')),
@@ -24,7 +25,7 @@ const pages = {
 
 /** Trang chi danh cho mot so vai tro. */
 const ACCESS = {
-  'phieu-nhap': KHO, 'phieu-xuat': KHO, 'phieu-thu-hoi': KHO, 'xu-ly': KHO, 'kiem-ke': KHO, 'bao-cao': KHO,
+  'nhan-hang': KHO, 'phieu-nhap': KHO, 'phieu-xuat': KHO, 'phieu-thu-hoi': KHO, 'xu-ly': KHO, 'kiem-ke': KHO, 'bao-cao': KHO,
   'tai-khoan': ['ADMIN'],
 };
 
@@ -92,7 +93,7 @@ function Root() {
 
 export default function App() {
   return (
-    <ConfigProvider locale={viVN} theme={theme}>
+    <ConfigProvider locale={viVN} theme={theme} modal={{ mask: { closable: false } }} drawer={{ mask: { closable: false } }}>
       <AntApp message={{ maxCount: 3, top: 70 }} notification={{ placement: 'topRight' }}>
         <AuthProvider>
           <NavProvider>

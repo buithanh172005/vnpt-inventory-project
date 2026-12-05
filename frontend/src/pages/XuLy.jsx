@@ -8,6 +8,7 @@ import { DataView, KpiCard, MRow, Mono, PageHeader, StatusTag, useIsMobile } fro
 import { ScanInput } from '../components/Scanner';
 import { XU_LY_TYPES, beep, fmtDate } from '../utils/format';
 import { printPhieuXuLy } from '../utils/print';
+import { guardClose } from '../utils/guard';
 
 const VALID = {
   BAO_HONG: ['TRONG_KHO'],
@@ -91,7 +92,7 @@ function CreateDrawer({ open, onClose, onDone, initialType }) {
   const today = dayjs();
 
   return (
-    <Drawer open={open} onClose={onClose} width={isMobile ? '100%' : 900} title="Lập phiếu xử lý thiết bị" destroyOnHidden
+    <Drawer open={open} onClose={() => guardClose(!result && items.length > 0, onClose)} width={isMobile ? '100%' : 900} title="Lập phiếu xử lý thiết bị" destroyOnHidden
       footer={!result && <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span><b>{items.length}</b> thiết bị</span>
         <Button type="primary" icon={<ToolOutlined />} loading={saving} onClick={submit} disabled={!items.length}>Lập phiếu</Button></div>}>

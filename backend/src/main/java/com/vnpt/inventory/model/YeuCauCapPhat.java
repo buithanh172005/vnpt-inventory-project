@@ -62,6 +62,10 @@ public class YeuCauCapPhat {
     @Column(name = "phieu_xuat_id")
     private Long phieuXuatId;
 
+    /** Ma don tu he thong ben ngoai (vd: ma don lap dat) - chong tao trung khi he thong gui lai. */
+    @Column(name = "ma_tham_chieu", length = 80)
+    private String maThamChieu;
+
     @Column(name = "ngay_tao")
     private LocalDateTime ngayTao = LocalDateTime.now();
 }

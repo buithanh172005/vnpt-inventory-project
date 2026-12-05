@@ -24,9 +24,14 @@ public class BaoCaoService {
     private final YeuCauCapPhatRepository requests;
     private final KiemKeRepository kiemKe;
     private final DanhMucLookup lookup;
+    private final LoHangRepository loHang;
+    private final NgoaiLeRepository ngoaiLe;
 
     public BaoCaoService(ThietBiRepository devices, LichSuGiaoDichRepository history, ModelThietBiRepository models,
-                         YeuCauCapPhatRepository requests, KiemKeRepository kiemKe, DanhMucLookup lookup) {
+                         YeuCauCapPhatRepository requests, KiemKeRepository kiemKe, DanhMucLookup lookup,
+                         LoHangRepository loHang, NgoaiLeRepository ngoaiLe) {
+        this.loHang = loHang;
+        this.ngoaiLe = ngoaiLe;
         this.devices = devices;
         this.history = history;
         this.models = models;
@@ -173,6 +178,8 @@ public class BaoCaoService {
         out.put("hoatDongGanDay", history.findTop10ByOrderByThoiGianDescIdDesc());
         out.put("yeuCauChoDuyet", requests.countByTrangThai(TrangThai.YC_CHO_DUYET));
         out.put("yeuCauChoXuat", requests.countByTrangThai(TrangThai.YC_DA_DUYET));
+        out.put("loHangCho", loHang.countByTrangThaiIn(List.of(LoHang.CHO_NHAN, LoHang.DANG_NHAN)));
+        out.put("ngoaiLeMo", ngoaiLe.countByTrangThai(NgoaiLe.MO));
         out.put("kiemKeGanNhat", kiemKe.findFirstByTrangThaiOrderByNgayTaoDesc(KiemKe.HOAN_THANH).orElse(null));
         return out;
     }

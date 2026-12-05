@@ -3,10 +3,13 @@ package com.vnpt.inventory.service;
 import com.vnpt.inventory.common.ApiException;
 import com.vnpt.inventory.common.ErrorItem;
 import com.vnpt.inventory.common.Texts;
+import com.vnpt.inventory.dto.Requests.DongDonLapDat;
+import com.vnpt.inventory.dto.Requests.DonLapDatRequest;
 import com.vnpt.inventory.dto.Requests.DongYeuCau;
 import com.vnpt.inventory.dto.Requests.YeuCauRequest;
 import com.vnpt.inventory.model.*;
 import com.vnpt.inventory.repository.*;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -29,10 +32,14 @@ public class YeuCauService {
     private final PhieuXuatRepository exports;
     private final MaSoService maSo;
     private final ThongBaoService thongBao;
+    private final TuDongHoaConfig config;
+    private final TaiKhoanRepository users;
 
     public YeuCauService(YeuCauCapPhatRepository repo, ChiTietYeuCauRepository items, ModelThietBiRepository models,
                          ThietBiRepository devices, PhieuXuatRepository exports, MaSoService maSo,
-                         ThongBaoService thongBao) {
+                         ThongBaoService thongBao, TuDongHoaConfig config, TaiKhoanRepository users) {
+        this.config = config;
+        this.users = users;
         this.repo = repo;
         this.items = items;
         this.models = models;
@@ -202,6 +209,7 @@ public class YeuCauService {
             m.put("phieuXuatId", y.getPhieuXuatId());
             m.put("maPhieuXuat", y.getPhieuXuatId() == null ? null : maPhieuXuat.get(y.getPhieuXuatId()));
             m.put("ngayTao", y.getNgayTao());
+            m.put("maThamChieu", y.getMaThamChieu());
             List<Map<String, Object>> rows = new ArrayList<>();
             int tong = 0;
             boolean duHang = true;
@@ -227,5 +235,183 @@ public class YeuCauService {
             out.add(m);
         }
         return out;
+    }
+
+    // ============================================================ Tich hop: don lap dat tu he thong dich vu
+    /** So luong da duyet nhung chua xuat (dang giu cho) theo model - de tu duyet khong vuot ton thuc te. */
+    private Map<Long, Long> dangGiuCho() {
+        List<Long> ids = repo.findAll().stream().filter(y -> TrangThai.YC_DA_DUYET.equals(y.getTrangThai()))
+            .map(YeuCauCapPhat::getId).toList();
+        Map<Long, Long> m = new HashMap<>();
+        if (!ids.isEmpty()) {
+            items.findByYeuCauIdIn(ids).forEach(c -> m.merge(c.getModelId(), (long) c.getSoLuong(), Long::sum));
+        }
+        return m;
+    }
+
+    /**
+     * Don lap dat (vd: khach dang ky FiberVNN) -> tu tao yeu cau cap phat.
+     * Tu duyet khi: bat che do tu duyet, tong so luong trong dinh muc va ton kho (tru phan dang giu cho) du.
+     * Nguoc lai -> cho Truong kho duyet tay (ngoai le).
+     */
+    @Transactional
+    public Map<String, Object> tuDonLapDat(DonLapDatRequest req) {
+        String maDon = req.maDon() == null ? "" : req.maDon().trim().toUpperCase(Locale.ROOT);
+        if (maDon.isEmpty()) {
+            throw ApiException.badRequest("Thiếu mã đơn lắp đặt (maDon)");
+        }
+        Optional<YeuCauCapPhat> cu = repo.findFirstByMaThamChieu(maDon);
+        if (cu.isPresent()) {
+            Map<String, Object> m = ketQuaDon(cu.get());
+            m.put("daTonTai", true);
+            return m;
+        }
+        List<ErrorItem> errors = new ArrayList<>();
+        Map<String, ModelThietBi> byCode = new HashMap<>();
+        models.findAll().forEach(md -> byCode.put(md.getMaModel().toUpperCase(Locale.ROOT), md));
+        Map<Long, Integer> gop = new LinkedHashMap<>();
+        List<DongDonLapDat> tb = req.thietBi() == null ? List.of() : req.thietBi();
+        for (int i = 0; i < tb.size(); i++) {
+            DongDonLapDat d = tb.get(i);
+            ModelThietBi md = d == null || d.maModel() == null ? null : byCode.get(d.maModel().trim().toUpperCase(Locale.ROOT));
+            if (md == null) {
+                errors.add(ErrorItem.row(i + 1, "maModel", "Model " + (d == null ? "" : Texts.orEmpty(d.maModel())) + " không có trong danh mục kho"));
+            } else if (d.soLuong() == null || d.soLuong() <= 0 || d.soLuong() > 500) {
+                errors.add(ErrorItem.row(i + 1, "soLuong", "Số lượng phải từ 1 đến 500"));
+            } else {
+                gop.merge(md.getId(), d.soLuong(), Integer::sum);
+            }
+        }
+        if (gop.isEmpty() && errors.isEmpty()) {
+            errors.add(ErrorItem.of("Đơn lắp đặt không có thiết bị nào"));
+        }
+        if (!errors.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Đơn lắp đặt không hợp lệ: " + errors.get(0).thongBao(), errors);
+        }
+        TaiKhoan ktv = Texts.blank(req.kyThuatVien()) ? null : users.findByTenDangNhap(req.kyThuatVien().trim()).orElse(null);
+        YeuCauCapPhat y = new YeuCauCapPhat();
+        y.setMaYeuCau(maSo.chungTu("YC", LocalDate.now(), repo::existsByMaYeuCau));
+        y.setMaThamChieu(maDon);
+        y.setNguoiYeuCau(ktv != null ? ktv.getTenDangNhap() : "he-thong-lap-dat");
+        y.setHoTenNguoiYeuCau(ktv != null ? ktv.tenHienThi() : "Hệ thống quản lý lắp đặt");
+        y.setBoPhan(!Texts.blank(req.boPhan()) ? req.boPhan().trim() : (ktv != null ? ktv.getBoPhan() : "Trung tâm Kỹ thuật"));
+        y.setMucDich("Lắp đặt cho khách hàng" + (Texts.blank(req.goiCuoc()) ? "" : " - gói " + req.goiCuoc().trim()));
+        y.setKhachHang(Texts.clean(req.khachHang()));
+        y.setNgayCan(req.ngayHen());
+        y.setGhiChu("Đơn lắp đặt " + maDon + (Texts.blank(req.diaChi()) ? "" : " - địa chỉ: " + req.diaChi().trim()));
+        y.setTrangThai(TrangThai.YC_CHO_DUYET);
+        y.setNgayTao(LocalDateTime.now());
+        YeuCauCapPhat saved = repo.save(y);
+        gop.forEach((modelId, sl) -> items.save(new ChiTietYeuCau(saved.getId(), modelId, sl)));
+
+        int tong = gop.values().stream().mapToInt(Integer::intValue).sum();
+        Map<Long, Long> ton = tonKhoTheoModel();
+        Map<Long, Long> giu = dangGiuCho();
+        List<String> thieu = new ArrayList<>();
+        Map<Long, ModelThietBi> byId = new HashMap<>();
+        byCode.values().forEach(md -> byId.put(md.getId(), md));
+        gop.forEach((modelId, sl) -> {
+            long kha = ton.getOrDefault(modelId, 0L) - giu.getOrDefault(modelId, 0L);
+            if (kha < sl) {
+                thieu.add(byId.get(modelId).getMaModel() + " (cần " + sl + ", khả dụng " + Math.max(kha, 0) + ")");
+            }
+        });
+        String lyDo;
+        if (!config.tuDongDuyet()) {
+            lyDo = "Chế độ tự duyệt đang tắt";
+        } else if (tong > config.dinhMucTuDuyet()) {
+            lyDo = "Vượt định mức tự duyệt (" + tong + " > " + config.dinhMucTuDuyet() + " thiết bị/đơn)";
+        } else if (!thieu.isEmpty()) {
+            lyDo = "Không đủ hàng khả dụng: " + String.join(", ", thieu);
+        } else {
+            lyDo = null;
+        }
+        if (lyDo == null) {
+            saved.setTrangThai(TrangThai.YC_DA_DUYET);
+            saved.setNguoiDuyet("Hệ thống (duyệt tự động theo định mức)");
+            saved.setNgayDuyet(LocalDateTime.now());
+            saved.setGhiChuDuyet("Trong định mức " + config.dinhMucTuDuyet() + " thiết bị/đơn và đủ tồn kho");
+            repo.save(saved);
+            thongBao.guiVaiTro("YEU_CAU", ThongBaoService.INFO, "Cần xuất kho cho đơn lắp đặt " + maDon,
+                "Yêu cầu " + saved.getMaYeuCau() + " đã được tự động duyệt (" + tong + " thiết bị). "
+                    + "Lập phiếu xuất và bấm \"Lấy theo gợi ý FIFO\".", "phieu-xuat", TaiKhoan.WAREHOUSE);
+            if (ktv != null) {
+                thongBao.guiNguoi(ktv.getTenDangNhap(), "YEU_CAU", ThongBaoService.SUCCESS,
+                    "Đơn " + maDon + " đã được cấp thiết bị", "Yêu cầu " + saved.getMaYeuCau()
+                        + " tự động duyệt, chờ Thủ kho xuất.", "yeu-cau");
+            }
+        } else {
+            saved.setGhiChuDuyet("Chờ duyệt tay: " + lyDo);
+            repo.save(saved);
+            thongBao.guiVaiTro("YEU_CAU", ThongBaoService.WARNING, "Đơn lắp đặt " + maDon + " cần duyệt tay",
+                "Yêu cầu " + saved.getMaYeuCau() + " không tự duyệt được. Lý do: " + lyDo + ".", "yeu-cau",
+                TaiKhoan.MANAGER, TaiKhoan.ADMIN);
+        }
+        Map<String, Object> m = ketQuaDon(saved);
+        m.put("daTonTai", false);
+        m.put("lyDoChoDuyet", lyDo);
+        return m;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> trangThaiDon(String maDon) {
+        YeuCauCapPhat y = repo.findFirstByMaThamChieu(maDon == null ? "" : maDon.trim().toUpperCase(Locale.ROOT))
+            .orElseThrow(() -> ApiException.notFound("Không tìm thấy đơn " + maDon));
+        return ketQuaDon(y);
+    }
+
+    private Map<String, Object> ketQuaDon(YeuCauCapPhat y) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("maDon", y.getMaThamChieu());
+        m.put("maYeuCau", y.getMaYeuCau());
+        m.put("trangThai", y.getTrangThai());
+        m.put("nguoiDuyet", y.getNguoiDuyet());
+        m.put("ghiChuDuyet", y.getGhiChuDuyet());
+        m.put("ngayDuyet", y.getNgayDuyet());
+        if (y.getPhieuXuatId() != null) {
+            exports.findById(y.getPhieuXuatId()).ifPresent(p -> m.put("maPhieuXuat", p.getMaPhieu()));
+        }
+        String msg = switch (y.getTrangThai()) {
+            case TrangThai.YC_DA_DUYET -> "Đã duyệt - chờ kho xuất thiết bị";
+            case TrangThai.YC_DA_XUAT -> "Kho đã xuất thiết bị cho kỹ thuật viên";
+            case TrangThai.YC_TU_CHOI -> "Bị từ chối: " + Texts.orEmpty(y.getGhiChuDuyet());
+            case TrangThai.YC_DA_HUY -> "Đã hủy";
+            default -> "Chờ Trưởng kho duyệt";
+        };
+        m.put("message", msg);
+        return m;
+    }
+
+    /** Goi y serial can xuat cho yeu cau theo FIFO (nhap truoc - xuat truoc). */
+    @Transactional(readOnly = true)
+    public Map<String, Object> goiYXuat(Long id) {
+        YeuCauCapPhat y = repo.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy yêu cầu"));
+        List<Map<String, Object>> rows = new ArrayList<>();
+        List<String> thieu = new ArrayList<>();
+        for (ChiTietYeuCau c : items.findByYeuCauIdIn(List.of(y.getId()))) {
+            List<ThietBi> list = devices.fifo(c.getModelId(), PageRequest.of(0, c.getSoLuong()));
+            for (ThietBi t : list) {
+                Map<String, Object> r = new LinkedHashMap<>();
+                r.put("id", t.getId());
+                r.put("maThietBi", t.getMaThietBi());
+                r.put("serialNumber", t.getSerialNumber());
+                r.put("tenThietBi", t.getTenThietBi());
+                r.put("loaiThietBi", t.getLoaiThietBi());
+                r.put("viTriKho", t.getViTriKho());
+                r.put("ngayNhap", t.getNgayNhap());
+                r.put("hanBaoHanh", t.getHanBaoHanh());
+                r.put("modelId", t.getModelId());
+                r.put("trangThai", t.getTrangThai());
+                rows.add(r);
+            }
+            if (list.size() < c.getSoLuong()) {
+                String ma = models.findById(c.getModelId()).map(ModelThietBi::getMaModel).orElse("?");
+                thieu.add(ma + " thiếu " + (c.getSoLuong() - list.size()));
+            }
+        }
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("thietBi", rows);
+        m.put("thieu", thieu);
+        return m;
     }
 }

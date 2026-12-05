@@ -3,6 +3,7 @@ import { Alert, Button, Card, Col, Empty, Row, Segmented, Skeleton, Space, Tag }
 import {
   AlertOutlined, CheckCircleOutlined, ClockCircleOutlined, DatabaseOutlined, ExportOutlined, ImportOutlined,
   InboxOutlined, ReloadOutlined, RollbackOutlined, ScanOutlined, SendOutlined, ToolOutlined, WarningOutlined,
+  TruckOutlined,
 } from '@ant-design/icons';
 import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import dayjs from 'dayjs';
@@ -122,6 +123,15 @@ export default function Dashboard() {
         <Col xs={12} md={8} xl={4}><KpiCard loading={loading && !d} title={can(...QUAN_LY) ? 'Yêu cầu chờ duyệt' : 'Yêu cầu chờ xử lý'} value={(d?.yeuCauChoDuyet || 0) + (can(...QUAN_LY) ? 0 : d?.yeuCauChoXuat || 0)} tone="teal" icon={<SendOutlined />}
           foot={`${d?.yeuCauChoXuat || 0} yêu cầu chờ xuất kho`} onClick={() => go('yeu-cau')} /></Col>
       </Row>
+
+      {can(...KHO) && d && (d.loHangCho > 0 || d.ngoaiLeMo > 0) && (
+        <div className="auto-strip fade-in" onClick={() => go('nhan-hang')} role="button" tabIndex={0}>
+          <TruckOutlined />
+          <span><b>{d.loHangCho}</b> lô hàng từ nhà máy / NCC đang chờ nhận - quét tem thùng để hệ thống tự nhập kho</span>
+          {d.ngoaiLeMo > 0 && <Tag color="orange">{d.ngoaiLeMo} ngoại lệ cần xử lý</Tag>}
+          <span className="auto-strip-go">Mở nhận hàng →</span>
+        </div>
+      )}
 
       <Row gutter={[14, 14]} style={{ marginTop: 14 }}>
         <Col xs={24} xl={16}>

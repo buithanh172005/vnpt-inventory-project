@@ -12,11 +12,31 @@
 
 ## 1. Chức năng nghiệp vụ
 
-### Luồng chính
+### Nguyên tắc: tự động là mặc định, thủ công chỉ cho ngoại lệ
 
 ```mermaid
 flowchart LR
-  NCC[Nhà cung cấp] -->|Phiếu nhập: quét Serial / file Excel| KHO[(Trong kho)]
+  NM[Nhà máy / NCC] -->|1. Báo trước lô hàng ASN: lô → thùng → serial| LO[Lô chờ nhận]
+  LO -->|2. Xe đến: cổng kho / Thủ kho quét tem THÙNG| XK[Tự xếp kệ]
+  XK -->|3. Đủ thùng: tự lập phiếu nhập| KHO[(Trong kho)]
+  LO -.->|Thiếu thùng / serial trùng / model lạ| NL[Ngoại lệ - người xử lý]
+  DV[Hệ thống lắp đặt] -->|Đơn lắp đặt| YC{Trong định mức & đủ hàng?}
+  YC -->|Có: tự duyệt| XUAT[Thủ kho xuất - hệ thống gợi ý FIFO]
+  YC -->|Không| TK[Trưởng kho duyệt tay]
+  KHO -.->|Dưới tồn tối thiểu| NM
+```
+
+- Nhân viên kho **không gõ serial** cho hàng có báo trước: chỉ quét tem thùng (hoặc mã lô), hoặc để đầu đọc ở cổng kho tự quét. Khi đủ thùng, hệ thống tự chọn kệ theo nhóm thiết bị, tự lập phiếu nhập, ghi nhật ký.
+- Hệ thống kiểm tra **ngay lúc nhận ASN**: serial trùng trong lô / đã có trong kho / đang ở lô khác, model chưa khai báo → ghi **Ngoại lệ**. Phần hàng hợp lệ vẫn nhập bình thường.
+- Thùng không đến khi chốt lô → ngoại lệ THIẾU; thùng đến muộn chỉ cần quét → **tự lập phiếu nhập bổ sung** và đóng ngoại lệ.
+- **Đơn lắp đặt** từ hệ thống dịch vụ → tự tạo yêu cầu cấp phát, **tự duyệt** nếu ≤ định mức (mặc định 10 thiết bị/đơn) và đủ hàng khả dụng (đã trừ phần đang giữ cho yêu cầu khác). Phiếu xuất tự chọn sẵn serial theo **nhập trước - xuất trước**.
+- Trưởng kho bật/tắt từng quy tắc ở **Nhận hàng tự động → Tự động hóa**. Nhập kho thủ công (quét serial / file Excel) vẫn giữ cho hàng không có báo trước.
+
+### Vòng đời thiết bị
+
+```mermaid
+flowchart LR
+  NCC[Nhà cung cấp] -->|Phiếu nhập: tự động từ lô hàng hoặc thủ công| KHO[(Trong kho)]
   KTV[Kỹ thuật viên] -->|Yêu cầu cấp phát| TK[Trưởng kho duyệt]
   TK -->|Đã duyệt| TK2[Thủ kho xuất kho]
   KHO -->|Phiếu xuất| CP[Đã cấp phát]
@@ -102,9 +122,13 @@ Nếu trong CSDL đã có sẵn tài khoản `admin` thì hệ thống giữ ngu
 | **Tài khoản đã vô hiệu hóa** (`kythuat04`, nhân viên nghỉ việc): đăng nhập sẽ bị chặn | Tài khoản; thử đăng nhập | `admin` |
 | **Khóa đăng nhập**: nhập sai mật khẩu 5 lần, tài khoản bị khóa 5 phút | Màn đăng nhập | bất kỳ |
 | **Phân quyền**: kỹ thuật viên không thấy menu kho; vào thẳng địa chỉ `#/phieu-nhap` sẽ bị chặn | Menu bên trái | `kythuat01` |
+| **Lô hàng từ nhà máy đang trên đường** (`LH<ngày>-001`, 3 thùng): quét mã thùng `TH<ngày>-001-01`… hoặc mã lô để nhận, đủ thùng tự nhập kho | Nhận hàng tự động | `thukho` |
+| **Lô có ngoại lệ** (`-002`): 1 serial đã có trong kho, 1 thùng model lạ `ONT-F680`, 1 thùng chưa đến | Nhận hàng tự động → Ngoại lệ / Chốt lô | `thukho` |
+| **Lô đã tự nhập kho** (`-003`): cổng kho quét cả lô, hệ thống tự lập phiếu | Nhận hàng tự động, Phiếu nhập kho | bất kỳ |
 | **Chuông thông báo** theo vai trò, có cả mục đã đọc và chưa đọc | Biểu tượng chuông | từng vai trò |
 
 ### Gợi ý trình tự demo khi bảo vệ (khoảng 10 phút)
+0. **Luồng tự động** (mở 2 tab: ứng dụng Nhà máy và kho với `thukho`): Nhà máy → *Sản xuất* 60 ONT GW240 → *Xuất xưởng*, tick "giao thiếu 1 thùng" → gửi ASN → kho thấy lô mới (chuông + trang Nhận hàng) → Nhà máy *Giao đến kho* → "Xe đến cổng kho" → kho hiện từng thùng được nhận, xếp kệ → Thủ kho bấm *Chốt lô* (ghi ngoại lệ thiếu) → Nhà máy "Giao bù" → kho tự lập phiếu nhập bổ sung. Sau đó *Đơn lắp đặt*: gói nhỏ → tự duyệt; gói "Dự án chung cư" → chờ Trưởng kho. Thủ kho xuất theo yêu cầu → serial được chọn sẵn theo FIFO.
 1. `kythuat01` (trên điện thoại): gửi yêu cầu cấp 5 ONT F670L → Trưởng kho nhận thông báo.
 2. `truongkho`: duyệt yêu cầu → Thủ kho nhận thông báo.
 3. `thukho`: Xuất kho → chọn yêu cầu vừa duyệt → quét serial (camera hoặc dán) → lưu → in phiếu xuất.
@@ -131,6 +155,7 @@ Repo đã có sẵn `Dockerfile` và `railway.json`. Railway sẽ build **một 
    | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (chọn *Add Reference → Postgres → DATABASE_URL*) |
    | `JWT_SECRET` | chuỗi ngẫu nhiên dài ít nhất 32 ký tự |
    | `SEED_DEMO` | `true` để có dữ liệu demo; `false` khi dùng thật |
+   | `INTEGRATION_API_KEY` | khóa cho API tích hợp (nhà máy, hệ thống lắp đặt). Không đặt thì dùng khóa demo `vnpt-factory-demo-2026` |
 
    Nếu dịch vụ cũ đã có các biến `SPRING_DATASOURCE_URL/USERNAME/PASSWORD` trỏ đúng CSDL thì có thể giữ nguyên; các biến này được ưu tiên hơn `DATABASE_URL`.
 5. Vào **Settings → Networking → Generate Domain** để nhận địa chỉ dạng `https://xxx.up.railway.app`.
@@ -139,6 +164,19 @@ Repo đã có sẵn `Dockerfile` và `railway.json`. Railway sẽ build **một 
 Từ lần sau, mỗi lần push lên GitHub là Railway tự build và deploy lại; dữ liệu trong Postgres được giữ nguyên.
 
 **Dùng trên điện thoại:** mở domain HTTPS bằng Chrome hoặc Safari. Camera quét mã chỉ hoạt động trên HTTPS, và domain Railway đã có sẵn HTTPS. Có thể chọn "Thêm vào màn hình chính" để dùng như một ứng dụng.
+
+**Ứng dụng mô phỏng Nhà máy (thư mục `factory`) trên Netlify - site thứ hai:** *Add new site → Import from GitHub → cùng repo*, đặt **Base directory = `factory`** (file `factory/netlify.toml` đã cấu hình sẵn). Biến môi trường: `VITE_INVENTORY_URL=https://<domain-railway>` và `VITE_API_KEY=<giống INTEGRATION_API_KEY>`. Có thể đổi địa chỉ / khóa ngay trong ứng dụng (nút *Kết nối*). API tích hợp cho phép gọi từ mọi nguồn (CORS mở) vì đã được bảo vệ bằng khóa.
+
+API tích hợp (header `X-API-Key`), xem thêm tại `/swagger-ui.html`:
+
+| API | Mục đích |
+|---|---|
+| `POST /api/integration/asn` | Báo trước lô hàng: `{maLo, soDonHang, heThongNguon, nhaCungCap{ten, maSoThue}, ngayDuKien, thung:[{maThung, maModel, serials[]}]}`. Gửi lại cùng `maLo` không tạo trùng |
+| `POST /api/integration/gate-scan` | Đầu đọc cổng kho gửi `{ma}` (mã thùng / mã lô / serial) |
+| `GET /api/integration/lo-hang/{maLo}` | Trạng thái lô tại kho |
+| `POST /api/integration/don-lap-dat` | Đơn lắp đặt `{maDon, khachHang, diaChi, goiCuoc, kyThuatVien, ngayHen, thietBi:[{maModel, soLuong}]}` → yêu cầu cấp phát |
+| `GET /api/integration/don-lap-dat/{maDon}` | Trạng thái đơn |
+| `GET /api/integration/models`, `/de-xuat-dat-hang` | Danh mục model; model dưới tồn tối thiểu cần sản xuất / đặt |
 
 **Trường hợp vẫn muốn đặt giao diện trên Netlify/Vercel:** build thư mục `frontend` với biến `VITE_API_BASE_URL=https://<domain-railway>/api`, và đặt `CORS_ORIGINS=https://<domain-netlify>` cho backend.
 
@@ -182,11 +220,12 @@ Kết nối CSDL khác bằng các biến `PGHOST`, `PGPORT`, `PGDATABASE`, `PGU
 │   ├── service/       Nghiệp vụ: nhập/xuất/thu hồi/xử lý, yêu cầu, kiểm kê, báo cáo,
 │   │                  sinh mã tự động, cảnh báo định kỳ, dữ liệu mô phỏng
 │   └── controller/    REST API
+├── factory/           Ứng dụng mô phỏng nhà máy + hệ thống lắp đặt (site Netlify thứ hai)
 └── frontend/src
     ├── api/client.js  Gọi API + xử lý lỗi / hết phiên tập trung
     ├── context.jsx    Đăng nhập, điều hướng, thông báo giao diện
     ├── components/    Khung ứng dụng responsive, máy quét mã, hồ sơ thiết bị
-    ├── pages/         13 màn hình nghiệp vụ
+    ├── pages/         14 màn hình nghiệp vụ (có Nhận hàng tự động)
     └── utils/         Định dạng, in chứng từ / tem QR, xuất nhập Excel
 ```
 

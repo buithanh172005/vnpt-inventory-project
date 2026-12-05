@@ -5,6 +5,8 @@ import api from '../api/client';
 import { QUAN_LY, useAuth, useNotify } from '../context';
 import { DataView, MRow, Mono, PageHeader } from '../components/common';
 import { fmtMoney, fmtNum } from '../utils/format';
+import { guardClose } from '../utils/guard';
+import { match } from '../utils/search';
 
 const money = { formatter: (v) => `${v ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.'), parser: (v) => v.replace(/\./g, '') };
 
@@ -39,8 +41,7 @@ function Models() {
   };
   const del = async (r) => { try { notify.ok((await api.delete(`/model-thiet-bi/${r.id}`)).data.message); load(); } catch (e) { notify.err(e); } };
 
-  const s = q.trim().toLowerCase();
-  const filtered = rows.filter((r) => !s || [r.maModel, r.tenModel, r.loaiThietBi, r.hangSanXuat].some((x) => String(x || '').toLowerCase().includes(s)));
+  const filtered = rows.filter((r) => match(q, r.maModel, r.tenModel, r.loaiThietBi, r.hangSanXuat));
   const level = (r) => (r.tonToiThieu > 0 && r.tonKho < r.tonToiThieu ? <Tag color="red">Dưới định mức</Tag> : r.tonToiThieu > 0 && r.tonKho < r.tonToiThieu * 1.3 ? <Tag color="orange">Sắp thiếu</Tag> : <Tag color="green">Đủ</Tag>);
 
   return (
@@ -72,7 +73,7 @@ function Models() {
             <MRow label="Tồn / định mức"><b>{r.tonKho}</b> / {r.tonToiThieu}</MRow>
             {canEdit && <Button size="small" icon={<EditOutlined />} onClick={() => open(r)} style={{ marginTop: 6 }}>Sửa</Button>}</>)} />
       </Card>
-      <Modal open={!!editing} title={editing?.id ? 'Cập nhật model' : 'Thêm model thiết bị'} onCancel={() => setEditing(null)} onOk={() => form.submit()} okText="Lưu" cancelText="Hủy" width={640} destroyOnHidden>
+      <Modal open={!!editing} title={editing?.id ? 'Cập nhật model' : 'Thêm model thiết bị'} onCancel={() => guardClose(form.isFieldsTouched(), () => setEditing(null))} onOk={() => form.submit()} okText="Lưu" cancelText="Hủy" width={640} destroyOnHidden>
         <Form form={form} layout="vertical" onFinish={save}>
           <Row gutter={12}>
             <Col xs={24} md={10}><Form.Item name="maModel" label="Mã model" rules={[{ required: true, message: 'Nhập mã' }]}><Input placeholder="ONT-F670L" /></Form.Item></Col>
@@ -134,7 +135,7 @@ function Suppliers() {
             <MRow label="Điện thoại">{r.soDienThoai ? <a href={`tel:${r.soDienThoai.replace(/\s/g, '')}`}>{r.soDienThoai}</a> : null}</MRow><MRow label="Email">{r.email}</MRow>
             {canEdit && <Button size="small" icon={<EditOutlined />} onClick={() => open(r)} style={{ marginTop: 6 }}>Sửa</Button>}</>)} />
       </Card>
-      <Modal open={!!editing} title={editing?.id ? 'Cập nhật nhà cung cấp' : 'Thêm nhà cung cấp'} onCancel={() => setEditing(null)} onOk={() => form.submit()} okText="Lưu" cancelText="Hủy" destroyOnHidden>
+      <Modal open={!!editing} title={editing?.id ? 'Cập nhật nhà cung cấp' : 'Thêm nhà cung cấp'} onCancel={() => guardClose(form.isFieldsTouched(), () => setEditing(null))} onOk={() => form.submit()} okText="Lưu" cancelText="Hủy" destroyOnHidden>
         <Form form={form} layout="vertical" onFinish={save}>
           <Form.Item name="tenNcc" label="Tên nhà cung cấp" rules={[{ required: true, whitespace: true, message: 'Nhập tên' }]}><Input /></Form.Item>
           <Row gutter={12}>

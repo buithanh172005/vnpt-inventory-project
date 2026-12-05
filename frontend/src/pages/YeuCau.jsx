@@ -6,6 +6,8 @@ import api from '../api/client';
 import { KHO, QUAN_LY, useAuth, useNav, useNotify } from '../context';
 import { DataView, MRow, Mono, PageHeader, ReqTag, useIsMobile } from '../components/common';
 import { REQ_STATUS, fmtDate, fmtDateTime } from '../utils/format';
+import { selectFilter } from '../utils/search';
+import { guardClose } from '../utils/guard';
 
 function CreateDrawer({ open, onClose, onDone }) {
   const [form] = Form.useForm();
@@ -36,7 +38,7 @@ function CreateDrawer({ open, onClose, onDone }) {
 
   const modelMap = new Map(models.map((m) => [m.id, m]));
   return (
-    <Drawer open={open} onClose={onClose} width={isMobile ? '100%' : 680} title="Gửi yêu cầu cấp phát thiết bị" destroyOnHidden
+    <Drawer open={open} onClose={() => guardClose(form.isFieldsTouched(), onClose)} width={isMobile ? '100%' : 680} title="Gửi yêu cầu cấp phát thiết bị" destroyOnHidden
       footer={<div style={{ display: 'flex', justifyContent: 'flex-end' }}><Button type="primary" icon={<SendOutlined />} loading={saving} onClick={() => form.submit()}>Gửi yêu cầu</Button></div>}>
       <Alert type="info" showIcon style={{ marginBottom: 14 }} message="Yêu cầu sẽ được gửi tới Trưởng kho để duyệt. Bạn nhận thông báo khi được duyệt và khi thủ kho xuất thiết bị." />
       <Form form={form} layout="vertical" onFinish={submit} className="doc-form">
@@ -55,7 +57,7 @@ function CreateDrawer({ open, onClose, onDone }) {
               {fields.map((f) => (
                 <Row gutter={8} key={f.key} align="top">
                   <Col flex="auto"><Form.Item name={[f.name, 'modelId']} rules={[{ required: true, message: 'Chọn thiết bị' }]}>
-                    <Select showSearch optionFilterProp="label" placeholder="Chọn model" options={models.map((m) => ({ value: m.id, label: `${m.tenModel} (tồn ${m.tonKho})` }))} /></Form.Item></Col>
+                    <Select showSearch filterOption={selectFilter} placeholder="Chọn model" options={models.map((m) => ({ value: m.id, label: `${m.tenModel} (tồn ${m.tonKho})` }))} /></Form.Item></Col>
                   <Col flex="110px"><Form.Item name={[f.name, 'soLuong']} rules={[{ required: true, message: 'SL' }]}><InputNumber min={1} max={500} style={{ width: '100%' }} /></Form.Item></Col>
                   <Col flex="40px"><Button type="text" danger icon={<DeleteOutlined />} onClick={() => remove(f.name)} disabled={fields.length === 1} /></Col>
                   <Form.Item noStyle shouldUpdate>

@@ -8,6 +8,8 @@ import { DataView, MRow, Mono, PageHeader, StatusTag, useIsMobile } from '../com
 import { ScanInput } from '../components/Scanner';
 import { beep, fmtDate } from '../utils/format';
 import { printPhieuThuHoi } from '../utils/print';
+import { guardClose } from '../utils/guard';
+import { match } from '../utils/search';
 
 function CreateDrawer({ open, onClose, onDone }) {
   const [form] = Form.useForm();
@@ -66,7 +68,7 @@ function CreateDrawer({ open, onClose, onDone }) {
   };
 
   return (
-    <Drawer open={open} onClose={onClose} width={isMobile ? '100%' : 900} title="Lập phiếu thu hồi thiết bị" destroyOnHidden
+    <Drawer open={open} onClose={() => guardClose(!result && items.length > 0, onClose)} width={isMobile ? '100%' : 900} title="Lập phiếu thu hồi thiết bị" destroyOnHidden
       footer={!result && <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span><b>{items.length}</b> thiết bị · <Tag color="red">{items.filter((x) => x.tinhTrang === 'HONG').length} hỏng</Tag></span>
         <Button type="primary" icon={<RollbackOutlined />} loading={saving} onClick={submit} disabled={!items.length}>Thu hồi</Button></div>}>
@@ -127,8 +129,7 @@ export default function PhieuThuHoi() {
   useEffect(() => { load(); }, []);
   const open = async (r) => { try { setDetail((await api.get(`/phieu-thu-hoi/${r.id}`)).data); } catch (e) { notify.err(e); } };
 
-  const s = q.trim().toLowerCase();
-  const filtered = rows.filter((r) => !s || [r.maPhieu, r.nguoiTra, r.boPhan, r.lyDo].some((x) => String(x || '').toLowerCase().includes(s)));
+  const filtered = rows.filter((r) => match(q, r.maPhieu, r.nguoiTra, r.boPhan, r.lyDo));
 
   return (
     <div>
